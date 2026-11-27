@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { Suspense, type CSSProperties } from 'react';
+import { AppHeader } from '@/components/server/AppHeader';
 import {
   DEFAULT_SKIN_ID,
   DEFAULT_THEME_MODE,
@@ -51,6 +52,7 @@ async function PersonalizedShell({ children }: { children: React.ReactNode }) {
       style={tokenStyles}
       className="min-h-screen flex flex-col bg-[var(--ag-background-primary)] text-[var(--ag-text-primary)] transition-colors duration-150"
     >
+      <AppHeader />
       {children}
     </div>
   );
@@ -76,6 +78,7 @@ function StaticShellFallback({ children }: { children: React.ReactNode }) {
       style={fallbackTokens}
       className="min-h-screen flex flex-col bg-[var(--ag-background-primary)] text-[var(--ag-text-primary)]"
     >
+      <AppHeader />
       {children}
     </div>
   );
