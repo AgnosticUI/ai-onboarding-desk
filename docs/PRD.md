@@ -86,8 +86,8 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 - [x] **Task 2.3:** Build `app/api/agent/route.ts` Route Handler streaming A2UI v1.0 wire messages over SSE (supporting both built-in compiler and optional BYOK Vercel AI SDK `streamText`) + route test spec.
 
 ### Phase 3: Client Generative Island & FACE Validation Loop
-- [ ] **Task 3.1:** Build `components/client/AgentSurfaceIsland.tsx` wrapping `<AgA2uiSurface>`, `useA2uiSurface`, SSE stream ingestion, and `runSurfaceValidation()` FACE gate.
-- [ ] **Task 3.2:** Build `components/client/WireInspectorDrawer.tsx` so users/interviewers can inspect live A2UI v1.0 JSON frames and data-model bindings on demand.
+- [x] **Task 3.1:** Build `components/client/AgentSurfaceIsland.tsx` wrapping `<AgA2uiSurface>`, `useA2uiSurface`, SSE stream ingestion, and `runSurfaceValidation()` FACE gate.
+- [x] **Task 3.2:** Build `components/client/WireInspectorDrawer.tsx` so users/interviewers can inspect live A2UI v1.0 JSON frames and data-model bindings on demand.
 
 ### Phase 4: Server Actions, Dynamic Routes & Manager Approval Flow
 - [ ] **Task 4.1:** Build `lib/store.ts` (typed request & audit trail store) + companion unit spec.

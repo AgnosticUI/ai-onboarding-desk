@@ -1,0 +1,323 @@
+'use client';
+
+import {
+  AgA2uiSurface,
+  ensureAgnosticUICatalog,
+  useA2uiSurface,
+  type A2uiWireMessage,
+} from '@agnosticui/a2ui-react';
+import { useEffect, useRef, useState } from 'react';
+import { BYOK_SESSION_STORAGE_KEY } from '@/components/client/OverflowSettingsMenu';
+import { WireInspectorDrawer } from '@/components/client/WireInspectorDrawer';
+import { parseSseChunkBuffer } from '@/lib/sse-client';
+import {
+  PERSONA_LIST,
+  PERSONA_METADATA,
+  type OnboardingPersonaId,
+  type ValidationIssue,
+} from '@/lib/validation';
+
+export interface SurfaceSubmissionOutcome {
+  ok: boolean;
+  requestId?: string;
+  message?: string;
+  issues?: ValidationIssue[];
+}
+
+interface AgentSurfaceIslandProps {
+  initialPersonaId?: OnboardingPersonaId;
+  initialMessages?: A2uiWireMessage[];
+  onSubmitSurface?: (
+    personaId: OnboardingPersonaId,
+    dataModel: Record<string, unknown>
+  ) => Promise<SurfaceSubmissionOutcome>;
+}
+
+export function AgentSurfaceIsland({
+  initialPersonaId = 'fte',
+  initialMessages = [],
+  onSubmitSurface,
+}: AgentSurfaceIslandProps) {
+  const [selectedPersona, setSelectedPersona] =
+    useState<OnboardingPersonaId>(initialPersonaId);
+  const [customPrompt, setCustomPrompt] = useState<string>('');
+  const [isStreaming, setIsStreaming] = useState<boolean>(false);
+  const [streamError, setStreamError] = useState<string | null>(null);
+  const [wireFrames, setWireFrames] = useState<A2uiWireMessage[]>(initialMessages);
+  const [streamSource, setStreamSource] = useState<
+    'built-in' | 'byok-openai' | 'initial-ssr'
+  >('initial-ssr');
+  const [submissionOutcome, setSubmissionOutcome] =
+    useState<SurfaceSubmissionOutcome | null>(null);
+  const [liveSnapshot, setLiveSnapshot] = useState<unknown>({});
+  const surfaceId = `onboarding_${selectedPersona.replace(/[^A-Za-z0-9_]/g, '_')}_surface`;
+
+  const {
+    surface,
+    surfaceRef,
+    processMessages,
+    resetSurface,
+    validate,
+    getDataModel,
+  } = useA2uiSurface({
+    surfaceId,
+    validateOnAction: true,
+    onAction: async () => {
+      const valid = validate(true);
+      if (!valid) {
+        setSubmissionOutcome({
+          ok: false,
+          message: 'Please complete all highlighted required fields before submitting.',
+        });
+        return;
+      }
+
+      const rawModel = getDataModel();
+      const dataModel =
+        typeof rawModel === 'object' && rawModel !== null
+          ? (rawModel as Record<string, unknown>)
+          : {};
+      setLiveSnapshot(dataModel);
+
+      if (onSubmitSurface) {
+        const outcome = await onSubmitSurface(selectedPersona, dataModel);
+        setSubmissionOutcome(outcome);
+      } else {
+        setSubmissionOutcome({
+          ok: true,
+          message: `FACE validation passed for ${PERSONA_METADATA[selectedPersona].label}. Ready for Server Action persistence.`,
+        });
+      }
+    },
+  });
+
+  const seededRef = useRef(false);
+  useEffect(() => {
+    ensureAgnosticUICatalog();
+    if (!seededRef.current && initialMessages.length > 0) {
+      seededRef.current = true;
+      processMessages(initialMessages);
+    }
+  }, [initialMessages, processMessages]);
+
+  async function streamPersonaSurface(
+    targetPersona: OnboardingPersonaId,
+    promptText: string
+  ) {
+    setIsStreaming(true);
+    setStreamError(null);
+    setSubmissionOutcome(null);
+    resetSurface();
+
+    let byokKey = '';
+    try {
+      byokKey = window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY)?.trim() ?? '';
+    } catch {
+      // Ignore restricted storage contexts
+    }
+
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (byokKey) {
+        headers['x-openai-api-key'] = byokKey;
+      }
+
+      const response = await fetch('/api/agent', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          personaId: targetPersona,
+          prompt: promptText.trim() || undefined,
+        }),
+      });
+
+      if (!response.ok || !response.body) {
+        throw new Error(`Agent stream failed with HTTP ${response.status}`);
+      }
+
+      setStreamSource(byokKey ? 'byok-openai' : 'built-in');
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let remainder = '';
+      const accumulated: A2uiWireMessage[] = [];
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const parsed = parseSseChunkBuffer(
+          remainder,
+          decoder.decode(value, { stream: true })
+        );
+        remainder = parsed.remainder;
+
+        if (parsed.messages.length > 0) {
+          accumulated.push(...parsed.messages);
+          processMessages(parsed.messages);
+          setWireFrames([...accumulated]);
+        }
+
+        if (parsed.done) break;
+      }
+
+      setLiveSnapshot(getDataModel());
+    } catch (error) {
+      setStreamError(
+        error instanceof Error ? error.message : 'Unable to stream A2UI surface.'
+      );
+    } finally {
+      setIsStreaming(false);
+    }
+  }
+  function handleSelectPersona(nextPersona: OnboardingPersonaId) {
+    setSelectedPersona(nextPersona);
+    setCustomPrompt('');
+    void streamPersonaSurface(nextPersona, '');
+  }
+
+  function handlePromptSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void streamPersonaSurface(selectedPersona, customPrompt);
+  }
+
+  function handleManualValidateCheck() {
+    const valid = validate(true);
+    setLiveSnapshot(getDataModel());
+    if (valid) {
+      setSubmissionOutcome({
+        ok: true,
+        message: 'Native ElementInternals FACE check passed on all fields.',
+      });
+    } else {
+      setSubmissionOutcome({
+        ok: false,
+        message: 'FACE validation flagged incomplete or invalid fields above.',
+      });
+    }
+  }
+
+  const activeMeta = PERSONA_METADATA[selectedPersona];
+
+  return (
+    <div className="space-y-4">
+      <div
+        role="tablist"
+        aria-label="Onboarding persona selector"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-2.5"
+      >
+        {PERSONA_LIST.map((persona) => {
+          const active = persona.id === selectedPersona;
+          return (
+            <button
+              key={persona.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => handleSelectPersona(persona.id)}
+              disabled={isStreaming}
+              className={`rounded-lg border p-3 text-left transition-colors ${
+                active
+                  ? 'border-[var(--ag-primary)] bg-[var(--ag-primary-background)] text-[var(--ag-text-primary)] shadow-xs'
+                  : 'border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] text-[var(--ag-text-secondary)] hover:bg-[var(--ag-background-secondary)]'
+              }`}
+            >
+              <div className="text-xs font-semibold text-[var(--ag-primary-text)]">
+                {persona.shortLabel}
+              </div>
+              <div className="mt-0.5 text-sm font-medium text-[var(--ag-text-primary)] truncate">
+                {persona.label}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <form
+        onSubmit={handlePromptSubmit}
+        className="rounded-lg border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-secondary)] p-3.5"
+      >
+        <label
+          htmlFor="onboarding-agent-prompt"
+          className="block text-xs font-semibold uppercase tracking-wider text-[var(--ag-text-muted)]"
+        >
+          Tailor Generative Surface ({activeMeta.shortLabel})
+        </label>
+        <p className="mt-0.5 text-xs text-[var(--ag-text-secondary)]">
+          {activeMeta.summary}
+        </p>
+
+        <div className="mt-2.5 flex flex-col sm:flex-row gap-2">
+          <input
+            id="onboarding-agent-prompt"
+            type="text"
+            value={customPrompt}
+            onChange={(e) => setCustomPrompt(e.target.value)}
+            placeholder={activeMeta.defaultPrompt}
+            className="min-w-0 flex-1 rounded-md border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] px-3 py-2 text-sm text-[var(--ag-text-primary)] focus:border-[var(--ag-primary)] focus:outline-none"
+          />
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={isStreaming}
+              className="rounded-md bg-[var(--ag-primary)] px-4 py-2 text-sm font-medium text-[var(--ag-primary-fg,#ffffff)] hover:opacity-90 disabled:opacity-50 transition-opacity"
+            >
+              {isStreaming ? 'Streaming...' : 'Stream Surface'}
+            </button>
+            <button
+              type="button"
+              onClick={handleManualValidateCheck}
+              className="rounded-md border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] px-3 py-2 text-xs font-medium text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-secondary)]"
+            >
+              Check FACE
+            </button>
+          </div>
+        </div>
+      </form>
+
+      {streamError ? (
+        <div
+          role="alert"
+          className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
+        >
+          {streamError}
+        </div>
+      ) : null}
+
+      {submissionOutcome ? (
+        <div
+          role="status"
+          className={`rounded-md border px-4 py-3 text-sm ${
+            submissionOutcome.ok
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+              : 'border-amber-300 bg-amber-50 text-amber-950'
+          }`}
+        >
+          <p className="font-medium">{submissionOutcome.message}</p>
+          {submissionOutcome.issues && submissionOutcome.issues.length > 0 ? (
+            <ul className="mt-1.5 list-disc pl-5 text-xs space-y-0.5">
+              {submissionOutcome.issues.map((issue) => (
+                <li key={`${issue.field}-${issue.message}`}>
+                  <span className="font-mono font-semibold">{issue.field}:</span>{' '}
+                  {issue.message}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="rounded-lg">
+        <AgA2uiSurface ref={surfaceRef} surface={surface} />
+      </div>
+
+      <WireInspectorDrawer
+        messages={wireFrames}
+        liveDataModel={liveSnapshot}
+        streamSource={streamSource}
+      />
+    </div>
+  );
+}
