@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import {
+  getCatalogGovernance,
+  getCatalogSystemPrompt,
+  isAllowedCatalogComponent,
+} from '@/lib/catalog';
+
+describe('lib/catalog governance loader', () => {
+  it('loads the A2UI v1.0 AgnosticUI catalog metadata and all 45 components', () => {
+    const bundle = getCatalogGovernance();
+
+    expect(bundle.protocolVersion).toBe('1.0');
+    expect(bundle.catalogId).toBe('https://agnosticui.com');
+    expect(bundle.componentCount).toBe(45);
+    expect(bundle.componentNames).toContain('AgText');
+    expect(bundle.componentNames).toContain('AgCard');
+    expect(bundle.componentNames).toContain('AgInput');
+    expect(bundle.componentNames).toContain('AgCombobox');
+    expect(bundle.componentNames).toContain('AgSelect');
+    expect(bundle.componentNames).toContain('AgCheckbox');
+    expect(bundle.componentNames).toContain('AgRadio');
+    expect(bundle.componentNames).toContain('AgToggle');
+    expect(bundle.componentNames).toContain('AgSlider');
+    expect(bundle.componentNames).toContain('AgTimeline');
+    expect(bundle.componentNames).toContain('AgButton');
+    expect(bundle.functionNames).toContain('validateSurface');
+  });
+
+  it('returns the exact same memoized reference across repeated calls', () => {
+    const first = getCatalogGovernance();
+    const second = getCatalogGovernance();
+
+    expect(first).toBe(second);
+  });
+
+  it('validates allowed vs disallowed component names in O(1)', () => {
+    expect(isAllowedCatalogComponent('AgCard')).toBe(true);
+    expect(isAllowedCatalogComponent('AgText')).toBe(true);
+    expect(isAllowedCatalogComponent('UnknownWidget')).toBe(false);
+    expect(isAllowedCatalogComponent('div')).toBe(false);
+  });
+
+  it('embeds SKILL.md and governed catalog rules into the system prompt', () => {
+    const prompt = getCatalogSystemPrompt();
+
+    expect(prompt).toContain('AgnosticUI A2UI v1.0 Component Catalog Skill');
+    expect(prompt).toContain('Catalog ID: https://agnosticui.com');
+    expect(prompt).toContain('Allowed Components (45):');
+    expect(prompt).toContain('UAX #31');
+  });
+});
