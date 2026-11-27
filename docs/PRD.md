@@ -81,7 +81,7 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 - [x] **Task 1.5:** Build `components/server/AppHeader.tsx` (RSC) and `components/client/OverflowSettingsMenu.tsx` (understated `⋮` menu for 29 skins + dark mode + `app/actions/preferences.ts` cookie Server Action).
 
 ### Phase 2: A2UI Wire Compiler & Streaming Route Handler
-- [ ] **Task 2.1:** Define typed domain models and server-side validation rules in `lib/validation.ts` + companion unit spec.
+- [x] **Task 2.1:** Define typed domain models and server-side validation rules in `lib/validation.ts` + companion unit spec.
 - [ ] **Task 2.2:** Build `lib/compiler.ts` (deterministic A2UI v1.0 wire generator for all 4 personas, enforcing UAX #31 IDs and `@path` bindings) + companion unit spec.
 - [ ] **Task 2.3:** Build `app/api/agent/route.ts` Route Handler streaming A2UI v1.0 wire messages over SSE (supporting both built-in compiler and optional BYOK Vercel AI SDK `streamText`) + route test spec.
 
@@ -98,4 +98,4 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 ### Phase 5: Verification & Portfolio Polish
 - [ ] **Task 5.1:** Verify `next typegen`, `npm run lint`, full test suite, and `next build` with zero warnings or hydration errors.
 - [ ] **Task 5.2:** Write architectural `README.md` explaining W.I.R.E. boundaries, RSC vs. Web Component hydration strategy, and A2UI v1.0 flow.
-- [ ] **Task 5.3:** Evaluate and migrate `components/client/OverflowSettingsMenu.tsx` (and applicable chrome buttons) to native `agnosticui-core` Web Components (`AgPopover` / `AgMenu` / `AgButton`) with SSR-safe dynamic client loading (`next/dynamic` `ssr: false` or guarded `customElements.define`), `:not(:defined)` placeholder sizing in `app/globals.css`, and preserved focus/keyboard accessibility.
+- [ ] **Task 5.3:** Evaluate replacing plain HTML trigger/controls inside `components/client/OverflowSettingsMenu.tsx` with AgnosticUI primitives (`ReactButton` / `ReactPopover` / `ReactMenu` from `agnosticui-core`) while preserving keyboard focus accessibility and zero CLS.
