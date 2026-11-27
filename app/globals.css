@@ -2,6 +2,10 @@
 @import "agnosticui-core/styles/tokens.css";
 @import "agnosticui-core/styles/tokens-dark.css";
 
+html {
+  scrollbar-gutter: stable;
+}
+
 html,
 body {
   background-color: var(--ag-background-primary);
