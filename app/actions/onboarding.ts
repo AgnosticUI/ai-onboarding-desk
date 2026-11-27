@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import type { SurfaceSubmissionOutcome } from '@/components/client/AgentSurfaceIsland';
 import {
   createOnboardingRequest,
+  listOnboardingRequests,
   reviewOnboardingRequest,
 } from '@/lib/store';
 import {
@@ -26,6 +27,15 @@ export interface ReviewActionOutcome {
   message: string;
 }
 
+function stablePayloadSignature(payload: Readonly<Record<string, unknown>>): string {
+  const sortedKeys = Object.keys(payload).sort();
+  const normalized: Record<string, unknown> = {};
+  for (const key of sortedKeys) {
+    normalized[key] = payload[key];
+  }
+  return JSON.stringify(normalized);
+}
+
 export async function submitOnboardingAction(
   personaId: OnboardingPersonaId,
   rawDataModel: Record<string, unknown>
@@ -37,6 +47,24 @@ export async function submitOnboardingAction(
       ok: false,
       message: 'Server validation rejected incomplete or invalid onboarding fields.',
       issues: result.issues,
+    };
+  }
+
+  const incomingSignature = stablePayloadSignature(result.data.payload);
+  const existingRecords = await listOnboardingRequests();
+  const duplicate = existingRecords.find(
+    (record) =>
+      record.status === 'pending' &&
+      record.personaId === result.data.personaId &&
+      record.applicantEmail === result.data.applicantEmail &&
+      stablePayloadSignature(record.payload) === incomingSignature
+  );
+
+  if (duplicate) {
+    return {
+      ok: false,
+      requestId: duplicate.id,
+      message: `Duplicate submission blocked: ${PERSONA_METADATA[duplicate.personaId].shortLabel} request (${duplicate.id}) is already submitted.`,
     };
   }
 

@@ -10,7 +10,11 @@ import {
   reviewOnboardingAction,
   submitOnboardingAction,
 } from '@/app/actions/onboarding';
-import { getOnboardingRequestById, resetOnboardingStoreForTests } from '@/lib/store';
+import {
+  getOnboardingRequestById,
+  listOnboardingRequests,
+  resetOnboardingStoreForTests,
+} from '@/lib/store';
 
 describe('app/actions/onboarding Server Actions', () => {
   beforeEach(() => {
@@ -32,8 +36,8 @@ describe('app/actions/onboarding Server Actions', () => {
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
-  it('persists valid submissions to the store and revalidates "/"', async () => {
-    const validOutcome = await submitOnboardingAction('fte', {
+  it('persists valid submissions to the store, blocks identical duplicate submissions, and revalidates "/"', async () => {
+    const ftePayload = {
       fullName: 'Katherine Johnson',
       workEmail: 'katherine@acme.io',
       hardwareOs: 'macos-arm64',
@@ -41,10 +45,13 @@ describe('app/actions/onboarding Server Actions', () => {
       provisionGithub: true,
       provisionSlack: true,
       securityAccepted: true,
-    });
+    };
+
+    const validOutcome = await submitOnboardingAction('fte', ftePayload);
 
     expect(validOutcome.ok).toBe(true);
     expect(validOutcome.requestId).toMatch(/^req_fte_/);
+    expect(revalidatePathMock).toHaveBeenCalledTimes(1);
     expect(revalidatePathMock).toHaveBeenCalledWith('/');
 
     if (validOutcome.requestId) {
@@ -52,6 +59,16 @@ describe('app/actions/onboarding Server Actions', () => {
       expect(stored?.applicantName).toBe('Katherine Johnson');
       expect(stored?.status).toBe('pending');
     }
+
+    const duplicateOutcome = await submitOnboardingAction('fte', ftePayload);
+    expect(duplicateOutcome.ok).toBe(false);
+    expect(duplicateOutcome.requestId).toBe(validOutcome.requestId);
+    expect(duplicateOutcome.message).toContain('already submitted');
+    expect(revalidatePathMock).toHaveBeenCalledTimes(1);
+
+    const allRecords = await listOnboardingRequests();
+    const matching = allRecords.filter((r) => r.applicantEmail === 'katherine@acme.io');
+    expect(matching).toHaveLength(1);
   });
 
   it('validates reviewer email/decision, updates status + audit trail, and revalidates "/" and "/requests/[id]"', async () => {

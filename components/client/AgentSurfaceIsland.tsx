@@ -50,6 +50,8 @@ export function AgentSurfaceIsland({
   const [submissionOutcome, setSubmissionOutcome] =
     useState<SurfaceSubmissionOutcome | null>(null);
   const [liveSnapshot, setLiveSnapshot] = useState<unknown>({});
+  const isSubmittingRef = useRef<boolean>(false);
+  const lastSubmittedRef = useRef<{ signature: string; requestId?: string } | null>(null);
   const surfaceId = `onboarding_${selectedPersona.replace(/[^A-Za-z0-9_]/g, '_')}_surface`;
 
   const {
@@ -63,6 +65,8 @@ export function AgentSurfaceIsland({
     surfaceId,
     validateOnAction: true,
     onAction: async () => {
+      if (isSubmittingRef.current) return;
+
       const valid = validate(true);
       if (!valid) {
         setSubmissionOutcome({
@@ -79,10 +83,30 @@ export function AgentSurfaceIsland({
           : {};
       setLiveSnapshot(dataModel);
 
+      const signature = `${selectedPersona}:${JSON.stringify(dataModel)}`;
+      if (lastSubmittedRef.current?.signature === signature) {
+        setSubmissionOutcome({
+          ok: false,
+          requestId: lastSubmittedRef.current.requestId,
+          message:
+            'This exact form was already submitted. Modify a field or switch personas to submit another request.',
+        });
+        return;
+      }
+
       if (onSubmitSurface) {
-        const outcome = await onSubmitSurface(selectedPersona, dataModel);
-        setSubmissionOutcome(outcome);
+        isSubmittingRef.current = true;
+        try {
+          const outcome = await onSubmitSurface(selectedPersona, dataModel);
+          if (outcome.ok) {
+            lastSubmittedRef.current = { signature, requestId: outcome.requestId };
+          }
+          setSubmissionOutcome(outcome);
+        } finally {
+          isSubmittingRef.current = false;
+        }
       } else {
+        lastSubmittedRef.current = { signature };
         setSubmissionOutcome({
           ok: true,
           message: `FACE validation passed for ${PERSONA_METADATA[selectedPersona].label}. Ready for Server Action persistence.`,
@@ -107,6 +131,7 @@ export function AgentSurfaceIsland({
     setIsStreaming(true);
     setStreamError(null);
     setSubmissionOutcome(null);
+    lastSubmittedRef.current = null;
     resetSurface();
 
     let byokKey = '';
@@ -172,7 +197,8 @@ export function AgentSurfaceIsland({
       setIsStreaming(false);
     }
   }
-  useEffect(() => {
+
+    useEffect(() => {
     window.dispatchEvent(
       new CustomEvent('ag:a2ui-wire-snapshot', {
         detail: {
