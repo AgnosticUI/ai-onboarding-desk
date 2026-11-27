@@ -51,6 +51,7 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 │   │   └── RequestLedger.tsx             # RSC: Async server component reading submitted onboarding records
 │   └── client/
 │       ├── AgentSurfaceIsland.tsx        # Client Island: <AgA2uiSurface> + SSE stream + FACE validation loop
+│       ├── RequestReviewPanel.tsx        # Client Island: AgnosticUI ReactInput/Fieldset/Button FACE approval form
 │       ├── WireInspectorDrawer.tsx       # Client Island: Collapsible A2UI v1.0 JSON wire & catalog inspector
 │       └── OverflowSettingsMenu.tsx      # Client Island: Understated ⋮ menu for 29 skins, dark mode & BYOK key
 ├── lib/
@@ -93,7 +94,7 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 - [x] **Task 4.1:** Build `lib/store.ts` (typed request & audit trail store) + companion unit spec.
 - [x] **Task 4.2:** Build `app/actions/onboarding.ts` (`submitOnboardingAction` and `reviewOnboardingAction` with server-side validation, auth/role guard, and `revalidatePath`) + action test spec.
 - [x] **Task 4.3:** Build `components/server/RequestLedger.tsx` (RSC) and wire `app/page.tsx` with `<Suspense>` boundaries and persona launchpad.
-- [ ] **Task 4.4:** Build `app/requests/[id]/page.tsx` (dynamic route with `async` `params`) displaying full request details, audit history, and Manager/Ops approval controls.
+- [x] **Task 4.4:** Build `app/requests/[id]/page.tsx` (dynamic route with `async` `params`) displaying full request details, audit history, and Manager/Ops approval controls.
 
 ### Phase 5: Verification & Portfolio Polish
 - [ ] **Task 5.1:** Verify `next typegen`, `npm run lint`, full test suite, and `next build` with zero warnings or hydration errors.

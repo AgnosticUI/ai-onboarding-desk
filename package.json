@@ -15,6 +15,7 @@
     "@agnosticui/a2ui-lit": "^2.0.0-alpha.5",
     "@agnosticui/a2ui-react": "^2.0.0-alpha.5",
     "@ai-sdk/openai": "^4.0.125",
+    "@lit/react": "^1.0.8",
     "agnosticui-core": "^2.0.0-alpha.33",
     "ai": "^7.0.183",
     "lit": "^3.3.3",

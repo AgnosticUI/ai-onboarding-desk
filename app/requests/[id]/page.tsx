@@ -1,0 +1,146 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { RequestReviewPanel } from '@/components/client/RequestReviewPanel';
+import { getOnboardingRequestById } from '@/lib/store';
+import { PERSONA_METADATA, type RequestStatus } from '@/lib/validation';
+
+interface RequestDetailPageProps {
+  params: Promise<{ id: string }>;
+}
+
+function statusPillClass(status: RequestStatus): string {
+  switch (status) {
+    case 'approved':
+      return 'border-emerald-300 bg-emerald-50 text-emerald-900';
+    case 'rejected':
+      return 'border-rose-300 bg-rose-50 text-rose-900';
+    case 'pending':
+      return 'border-amber-300 bg-amber-50 text-amber-900';
+  }
+}
+
+export default async function RequestDetailPage({
+  params,
+}: RequestDetailPageProps) {
+  const { id } = await params;
+  const record = await getOnboardingRequestById(id);
+
+  if (!record) {
+    notFound();
+  }
+
+  const persona = PERSONA_METADATA[record.personaId];
+  const payloadEntries = Object.entries(record.payload);
+
+  return (
+    <main className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/"
+          className="text-xs font-medium text-[var(--ag-primary)] hover:underline"
+        >
+          ← Back to Generative Onboarding Desk
+        </Link>
+        <span className="font-mono text-xs text-[var(--ag-text-muted)]">
+          {record.id}
+        </span>
+      </div>
+
+      <header className="rounded-lg border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] p-5 shadow-xs">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ag-primary-text)]">
+              {persona.label}
+            </p>
+            <h1 className="mt-1 text-xl font-bold text-[var(--ag-text-primary)]">
+              {record.applicantName}
+            </h1>
+            <p className="text-sm text-[var(--ag-text-secondary)]">
+              {record.applicantEmail}
+            </p>
+          </div>
+
+          <span
+            className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide ${statusPillClass(record.status)}`}
+          >
+            {record.status}
+          </span>
+        </div>
+
+        <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-[var(--ag-border-subtle,#e5e7eb)] pt-4 text-xs">
+          <div>
+            <dt className="text-[var(--ag-text-muted)]">Submitted At</dt>
+            <dd className="mt-0.5 font-mono text-[var(--ag-text-primary)]">
+              {record.createdAt}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[var(--ag-text-muted)]">Last Updated</dt>
+            <dd className="mt-0.5 font-mono text-[var(--ag-text-primary)]">
+              {record.updatedAt}
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      <RequestReviewPanel
+        requestId={record.id}
+        currentStatus={record.status}
+      />
+
+      <section
+        aria-label="Validated onboarding payload"
+        className="rounded-lg border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] p-5"
+      >
+        <h2 className="text-sm font-semibold text-[var(--ag-text-primary)]">
+          Validated Surface Data Model
+        </h2>
+        <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          {payloadEntries.map(([key, value]) => (
+            <div
+              key={key}
+              className="rounded-md border border-[var(--ag-border-subtle,#e5e7eb)] bg-[var(--ag-background-secondary)] p-2.5"
+            >
+              <dt className="font-mono text-[11px] text-[var(--ag-text-muted)]">
+                {key}
+              </dt>
+              <dd className="mt-0.5 font-medium text-[var(--ag-text-primary)] break-all">
+                {String(value)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section
+        aria-label="Immutable compliance audit trail"
+        className="rounded-lg border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] p-5"
+      >
+        <h2 className="text-sm font-semibold text-[var(--ag-text-primary)]">
+          Immutable Audit Ledger ({record.auditTrail.length})
+        </h2>
+        <ol className="mt-3 space-y-3">
+          {record.auditTrail.map((entry) => (
+            <li
+              key={entry.id}
+              className="rounded-md border border-[var(--ag-border-subtle,#e5e7eb)] bg-[var(--ag-background-secondary)] p-3 text-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono font-semibold uppercase text-[var(--ag-primary-text)]">
+                  {entry.action}
+                </span>
+                <span className="font-mono text-[11px] text-[var(--ag-text-muted)]">
+                  {entry.timestamp}
+                </span>
+              </div>
+              <p className="mt-1 text-[var(--ag-text-primary)]">{entry.note}</p>
+              <p className="mt-1 font-mono text-[11px] text-[var(--ag-text-secondary)]">
+                Actor: {entry.actor}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
+  );
+}
