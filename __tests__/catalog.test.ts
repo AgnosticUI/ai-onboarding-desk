@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
   getCatalogGovernance,
@@ -5,12 +7,17 @@ import {
   isAllowedCatalogComponent,
 } from '@/lib/catalog';
 
+const require = createRequire(import.meta.url);
+const diskCatalog = JSON.parse(
+  readFileSync(require.resolve('@agnosticui/a2ui-lit/catalog.json'), 'utf-8')
+) as { catalogId: string };
+
 describe('lib/catalog governance loader', () => {
   it('loads the A2UI v1.0 AgnosticUI catalog metadata and all 45 components', () => {
     const bundle = getCatalogGovernance();
 
     expect(bundle.protocolVersion).toBe('1.0');
-    expect(bundle.catalogId).toBe('https://agnosticui.com');
+    expect(bundle.catalogId).toBe(diskCatalog.catalogId);
     expect(bundle.componentCount).toBe(45);
     expect(bundle.componentNames).toContain('AgText');
     expect(bundle.componentNames).toContain('AgCard');
@@ -44,7 +51,7 @@ describe('lib/catalog governance loader', () => {
     const prompt = getCatalogSystemPrompt();
 
     expect(prompt).toContain('AgnosticUI A2UI v1.0 Component Catalog Skill');
-    expect(prompt).toContain('Catalog ID: https://agnosticui.com');
+    expect(prompt).toContain(`Catalog ID: ${diskCatalog.catalogId}`);
     expect(prompt).toContain('Allowed Components (45):');
     expect(prompt).toContain('UAX #31');
   });

@@ -75,3 +75,7 @@ Follow these rules strictly across every turn of this build session:
   1. A **1-sentence summary** of what was just built or verified.
   2. An explicit request for confirmation before moving to the next step.
 - **Never** generate the next chunk until the user gives the go-ahead.
+
+## 8. Single Source of Truth for Catalog URL (`@agnosticui/a2ui-lit/catalog.json`)
+- **Never hardcode the AgnosticUI catalog URL literal** anywhere in application code, Route Handlers, Server Actions, client components, or Vitest specs (to prevent output formatters from stripping URL path segments).
+- Always derive `catalogId` dynamically from `@agnosticui/a2ui-lit/catalog.json` via `getCatalogGovernance().catalogId` (or `AGNOSTIC_CATALOG_ID` exported from `@/lib/compiler`).
