@@ -77,7 +77,7 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 - [x] **Task 1.1:** Audit existing repo (`package.json`, `next.config.ts`, `tsconfig.json`, test runner) and verify installed versions.
 - [x] **Task 1.2:** Install and configure `@agnosticui/a2ui-react`, `agnosticui-core`, and Vercel AI SDK (`ai`, `@ai-sdk/openai` or `@ai-sdk/google`), plus generate `.context/a2ui-context.md`.
 - [x] **Task 1.3:** Build `lib/catalog.ts` (server-only `React.cache()` loader for `agnosticui-catalog.json` & `SKILL.md`) + companion unit spec.
-- [ ] **Task 1.4:** Build `app/layout.tsx` with `agnosticui-core` token stylesheets, `:not(:defined)` zero-FOUC CSS rules, and server-side theme/skin cookie read.
+- [x] **Task 1.4:** Build `app/layout.tsx` with `agnosticui-core` token stylesheets, `:not(:defined)` zero-FOUC CSS rules, and server-side theme/skin cookie read.
 - [ ] **Task 1.5:** Build `components/server/AppHeader.tsx` (RSC) and `components/client/OverflowSettingsMenu.tsx` (understated `⋮` menu for 29 skins + dark mode + `app/actions/preferences.ts` cookie Server Action).
 
 ### Phase 2: A2UI Wire Compiler & Streaming Route Handler

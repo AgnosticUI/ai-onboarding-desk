@@ -1,26 +1,55 @@
 @import "tailwindcss";
+@import "agnosticui-core/styles/tokens.css";
+@import "agnosticui-core/styles/tokens-dark.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--ag-background-primary);
+  color: var(--ag-text-primary);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Zero-FOUC & CLS < 0.05 placeholder geometry before customElements.define() runs */
+a2ui-surface:not(:defined) {
+  display: block;
+  min-height: 22rem;
+  border-radius: var(--ag-radius-lg);
+  border: 1px solid var(--ag-border-subtle, #e5e7eb);
+  background-color: var(--ag-background-secondary);
+}
+
+ag-card:not(:defined) {
+  display: block;
+  min-height: 8rem;
+  border-radius: var(--ag-radius-md);
+  background-color: var(--ag-background-primary);
+}
+
+ag-input:not(:defined),
+ag-select:not(:defined),
+ag-combobox:not(:defined),
+ag-slider:not(:defined) {
+  display: block;
+  min-height: 4.25rem;
+}
+
+ag-checkbox:not(:defined),
+ag-radio:not(:defined),
+ag-toggle:not(:defined) {
+  display: block;
+  min-height: 1.75rem;
+}
+
+ag-button:not(:defined),
+ag-icon-button:not(:defined),
+ag-copy-button:not(:defined) {
+  display: inline-block;
+  min-height: 2.5rem;
+  min-width: 6rem;
+}
+
+ag-alert:not(:defined),
+ag-message-bubble:not(:defined) {
+  display: block;
+  min-height: 3.5rem;
 }
