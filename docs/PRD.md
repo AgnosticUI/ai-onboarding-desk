@@ -92,7 +92,7 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 ### Phase 4: Server Actions, Dynamic Routes & Manager Approval Flow
 - [x] **Task 4.1:** Build `lib/store.ts` (typed request & audit trail store) + companion unit spec.
 - [x] **Task 4.2:** Build `app/actions/onboarding.ts` (`submitOnboardingAction` and `reviewOnboardingAction` with server-side validation, auth/role guard, and `revalidatePath`) + action test spec.
-- [ ] **Task 4.3:** Build `components/server/RequestLedger.tsx` (RSC) and wire `app/page.tsx` with `<Suspense>` boundaries and persona launchpad.
+- [x] **Task 4.3:** Build `components/server/RequestLedger.tsx` (RSC) and wire `app/page.tsx` with `<Suspense>` boundaries and persona launchpad.
 - [ ] **Task 4.4:** Build `app/requests/[id]/page.tsx` (dynamic route with `async` `params`) displaying full request details, audit history, and Manager/Ops approval controls.
 
 ### Phase 5: Verification & Portfolio Polish

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getCatalogGovernance, isAllowedCatalogComponent } from '@/lib/catalog';
-import { compilePersonaSurface } from '@/lib/compiler';
+import { A2UI_PROTOCOL_VERSION, compilePersonaSurface } from '@/lib/compiler';
 import { PERSONA_LIST } from '@/lib/validation';
 
 describe('lib/compiler A2UI v1.0 wire generator', () => {
@@ -13,11 +13,11 @@ describe('lib/compiler A2UI v1.0 wire generator', () => {
       expect(messages).toHaveLength(3);
 
       const [createMsg, componentsMsg, dataModelMsg] = messages;
-      expect(createMsg.version).toBe('v1.0');
+      expect(createMsg.version).toBe(A2UI_PROTOCOL_VERSION);
       expect(createMsg.createSurface.catalogId).toBe(catalog.catalogId);
       expect(createMsg.createSurface.surfaceId).toMatch(/^[A-Za-z_][A-Za-z0-9_]*$/);
 
-      expect(componentsMsg.version).toBe('v1.0');
+      expect(componentsMsg.version).toBe(A2UI_PROTOCOL_VERSION);
       const componentIds = new Set<string>();
       for (const comp of componentsMsg.updateComponents.components) {
         expect(comp.id).toMatch(/^[A-Za-z_][A-Za-z0-9_]*$/);
@@ -26,7 +26,7 @@ describe('lib/compiler A2UI v1.0 wire generator', () => {
       }
       expect(componentIds.has('root')).toBe(true);
 
-      expect(dataModelMsg.version).toBe('v1.0');
+      expect(dataModelMsg.version).toBe(A2UI_PROTOCOL_VERSION);
       expect(dataModelMsg.updateDataModel.path).toBe('/');
       expect(typeof dataModelMsg.updateDataModel.value).toBe('object');
     }

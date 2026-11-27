@@ -11,7 +11,7 @@ import type { OnboardingPersonaId } from '@/lib/validation';
 
 export type { A2uiComponentDef, PersonaSurfaceSpec };
 
-export const A2UI_PROTOCOL_VERSION = 'v1.0' as const;
+export const A2UI_PROTOCOL_VERSION = '1.0' as const;
 export const AGNOSTIC_CATALOG_ID: string = getCatalogGovernance().catalogId;
 
 export interface CreateSurfaceMessage {
