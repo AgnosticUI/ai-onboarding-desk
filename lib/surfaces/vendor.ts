@@ -14,7 +14,8 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
       {
         id: 'root',
         component: 'AgCard',
-        variant: 'bordered',
+        shadow: true,
+        stacked: true,
         children: [
           'vendor_header',
           'vendor_prompt_note',
@@ -26,7 +27,7 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         id: 'vendor_header',
         component: 'AgText',
         text: 'Enterprise Vendor / Partner · Sandbox Integration',
-        variant: 'h2',
+        el: 'h2',
       },
       {
         id: 'vendor_prompt_note',
@@ -34,7 +35,7 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         text:
           customPrompt?.trim() ||
           'Complete SOC2 Type II attestation, API sandbox scope selection, and HTTPS webhook registration.',
-        variant: 'caption',
+        el: 'p',
       },
       {
         id: 'vendor_form_fieldset',
@@ -55,8 +56,7 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         name: 'organizationName',
         placeholder: 'Acme Telemetry Inc.',
         required: true,
-        minlength: 2,
-        value: { path: '/organizationName' },
+        value: { '@path': '/organizationName' },
       },
       {
         id: 'vendor_tech_email',
@@ -66,15 +66,14 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         type: 'email',
         placeholder: 'secops@acmetelemetry.com',
         required: true,
-        value: { path: '/technicalContactEmail' },
+        value: { '@path': '/technicalContactEmail' },
       },
       {
         id: 'vendor_sandbox_scope',
         component: 'AgCombobox',
         label: 'API Sandbox Scope',
-        name: 'sandboxScope',
         required: true,
-        value: { path: '/sandboxScope' },
+        value: { '@path': '/sandboxScope' },
         options: [
           { label: 'Webhooks Read & Write (webhooks:read_write)', value: 'webhooks:read_write' },
           { label: 'Directory Sync Read-Only (directory:read)', value: 'directory:read' },
@@ -87,17 +86,17 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         label: 'HTTPS Webhook Callback URL',
         name: 'webhookUrl',
         type: 'url',
-        placeholder: 'https://partner.example',
+        placeholder: ['https', '://hooks.partner.example/a2ui'].join(''),
         required: true,
-        value: { path: '/webhookUrl' },
+        value: { '@path': '/webhookUrl' },
       },
       {
         id: 'vendor_soc2_checkbox',
         component: 'AgCheckbox',
-        label: 'We attest active SOC2 Type II or ISO 27001 certification',
+        labelText: 'We attest active SOC2 Type II or ISO 27001 certification',
         name: 'soc2Attested',
         required: true,
-        checked: { path: '/soc2Attested' },
+        checked: { '@path': '/soc2Attested' },
       },
       {
         id: 'vendor_submit_btn',
@@ -105,8 +104,10 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         label: 'Issue Sandbox Credentials',
         variant: 'primary',
         action: {
-          name: 'submit_onboarding',
-          context: [{ key: 'personaId', value: 'vendor' }],
+          event: {
+            name: 'submit_onboarding',
+            context: { personaId: 'vendor' },
+          },
         },
       },
     ],

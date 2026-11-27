@@ -16,7 +16,8 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
       {
         id: 'root',
         component: 'AgCard',
-        variant: 'bordered',
+        shadow: true,
+        stacked: true,
         children: [
           'contractor_header',
           'contractor_prompt_note',
@@ -29,7 +30,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         id: 'contractor_header',
         component: 'AgText',
         text: 'External Contractor · Compliance & Access Onboarding',
-        variant: 'h2',
+        el: 'h2',
       },
       {
         id: 'contractor_prompt_note',
@@ -37,13 +38,20 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         text:
           customPrompt?.trim() ||
           'Verify W-9 / EIN entity details, weekly billing cap, and time-boxed environment access.',
-        variant: 'caption',
+        el: 'p',
       },
       {
         id: 'contractor_policy_alert',
         component: 'AgAlert',
         variant: 'info',
+        borderedLeft: true,
+        children: ['contractor_policy_alert_text'],
+      },
+      {
+        id: 'contractor_policy_alert_text',
+        component: 'AgText',
         text: 'External contractors receive time-boxed least-privilege credentials expiring at contract end.',
+        el: 'span',
       },
       {
         id: 'contractor_form_fieldset',
@@ -66,8 +74,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         name: 'contractorName',
         placeholder: 'Grace Hopper',
         required: true,
-        minlength: 2,
-        value: { path: '/contractorName' },
+        value: { '@path': '/contractorName' },
       },
       {
         id: 'contractor_email',
@@ -77,7 +84,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         type: 'email',
         placeholder: 'grace@compiler.dev',
         required: true,
-        value: { path: '/contactEmail' },
+        value: { '@path': '/contactEmail' },
       },
       {
         id: 'contractor_entity_name',
@@ -86,8 +93,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         name: 'entityName',
         placeholder: 'Compiler Systems LLC',
         required: true,
-        minlength: 2,
-        value: { path: '/entityName' },
+        value: { '@path': '/entityName' },
       },
       {
         id: 'contractor_tax_id',
@@ -95,9 +101,9 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         label: 'EIN or SSN (XX-XXXXXXX or XXX-XX-XXXX)',
         name: 'taxId',
         placeholder: '12-3456789',
+        helpText: 'Format: XX-XXXXXXX (EIN) or XXX-XX-XXXX (SSN)',
         required: true,
-        pattern: '^(\\d{2}-\\d{7}|\\d{3}-\\d{2}-\\d{4})$',
-        value: { path: '/taxId' },
+        value: { '@path': '/taxId' },
       },
       {
         id: 'contractor_weekly_hours',
@@ -107,14 +113,14 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         min: 5,
         max: 40,
         step: 5,
-        value: { path: '/weeklyHours' },
+        showTooltip: true,
+        value: { '@path': '/weeklyHours' },
       },
       {
         id: 'contractor_access_scope',
-        component: 'AgSelect',
+        component: 'AgCombobox',
         label: 'Least-Privilege Access Scope',
-        name: 'accessScope',
-        value: { path: '/accessScope' },
+        value: { '@path': '/accessScope' },
         options: [
           { label: 'Staging Read-Only (Default)', value: 'staging-readonly' },
           { label: 'Staging Deploy + Logs', value: 'staging-deploy' },
@@ -124,10 +130,10 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
       {
         id: 'contractor_nda_checkbox',
         component: 'AgCheckbox',
-        label: 'I accept the Mutual NDA and Proprietary Inventions Agreement',
+        labelText: 'I accept the Mutual NDA and Proprietary Inventions Agreement',
         name: 'ndaAccepted',
         required: true,
-        checked: { path: '/ndaAccepted' },
+        checked: { '@path': '/ndaAccepted' },
       },
       {
         id: 'contractor_submit_btn',
@@ -135,8 +141,10 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         label: 'Submit Contractor Onboarding',
         variant: 'primary',
         action: {
-          name: 'submit_onboarding',
-          context: [{ key: 'personaId', value: 'contractor' }],
+          event: {
+            name: 'submit_onboarding',
+            context: { personaId: 'contractor' },
+          },
         },
       },
     ],

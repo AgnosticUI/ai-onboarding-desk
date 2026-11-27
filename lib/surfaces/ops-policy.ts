@@ -14,7 +14,8 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
       {
         id: 'root',
         component: 'AgCard',
-        variant: 'bordered',
+        shadow: true,
+        stacked: true,
         children: [
           'ops_header',
           'ops_prompt_note',
@@ -27,7 +28,7 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         id: 'ops_header',
         component: 'AgText',
         text: 'Hiring Manager / Ops Admin · Policy Guardrails',
-        variant: 'h2',
+        el: 'h2',
       },
       {
         id: 'ops_prompt_note',
@@ -35,13 +36,20 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         text:
           customPrompt?.trim() ||
           'Configure approval SLA thresholds and mandatory compliance gates for onboarding cohorts.',
-        variant: 'caption',
+        el: 'p',
       },
       {
         id: 'ops_governance_alert',
         component: 'AgAlert',
         variant: 'warning',
+        borderedLeft: true,
+        children: ['ops_governance_alert_text'],
+      },
+      {
+        id: 'ops_governance_alert_text',
+        component: 'AgText',
         text: 'Policy updates take effect immediately for all newly generated onboarding surfaces.',
+        el: 'span',
       },
       {
         id: 'ops_form_fieldset',
@@ -63,15 +71,14 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         type: 'email',
         placeholder: 'ops@acme.io',
         required: true,
-        value: { path: '/policyOwnerEmail' },
+        value: { '@path': '/policyOwnerEmail' },
       },
       {
         id: 'ops_target_persona',
-        component: 'AgSelect',
+        component: 'AgCombobox',
         label: 'Target Onboarding Persona',
-        name: 'targetPersona',
         required: true,
-        value: { path: '/targetPersona' },
+        value: { '@path': '/targetPersona' },
         options: [
           { label: 'Full-Time Employee (FTE)', value: 'fte' },
           { label: 'External Contractor', value: 'contractor' },
@@ -86,14 +93,15 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         min: 1,
         max: 72,
         step: 1,
-        value: { path: '/slaHours' },
+        showTooltip: true,
+        value: { '@path': '/slaHours' },
       },
       {
         id: 'ops_dual_approval',
         component: 'AgToggle',
         label: 'Require Security + Hiring Manager Dual Sign-Off',
         name: 'requireDualApproval',
-        checked: { path: '/requireDualApproval' },
+        checked: { '@path': '/requireDualApproval' },
       },
       {
         id: 'ops_policy_notes',
@@ -102,8 +110,7 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         name: 'policyNotes',
         placeholder: 'Require security review above 25 weekly hours.',
         required: true,
-        minlength: 6,
-        value: { path: '/policyNotes' },
+        value: { '@path': '/policyNotes' },
       },
       {
         id: 'ops_submit_btn',
@@ -111,8 +118,10 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         label: 'Publish Policy Guardrail',
         variant: 'primary',
         action: {
-          name: 'submit_onboarding',
-          context: [{ key: 'personaId', value: 'ops-policy' }],
+          event: {
+            name: 'submit_onboarding',
+            context: { personaId: 'ops-policy' },
+          },
         },
       },
     ],

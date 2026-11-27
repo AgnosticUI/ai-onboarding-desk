@@ -4,7 +4,7 @@ import { A2UI_PROTOCOL_VERSION, compilePersonaSurface } from '@/lib/compiler';
 import { PERSONA_LIST } from '@/lib/validation';
 
 describe('lib/compiler A2UI v1.0 wire generator', () => {
-  it('emits valid A2UI v1.0 messages with governed catalog components and UAX #31 IDs for all 4 personas', () => {
+  it('emits valid A2UI v1.0 messages with governed catalog components, UAX #31 IDs, and strict schema keys for all 4 personas', () => {
     const catalog = getCatalogGovernance();
 
     for (const persona of PERSONA_LIST) {
@@ -23,6 +23,22 @@ describe('lib/compiler A2UI v1.0 wire generator', () => {
         expect(comp.id).toMatch(/^[A-Za-z_][A-Za-z0-9_]*$/);
         expect(isAllowedCatalogComponent(comp.component)).toBe(true);
         componentIds.add(comp.id);
+
+        // Enforce catalog.json unevaluatedProperties: false per component schema
+        const schema = catalog.components[comp.component] as {
+          properties?: Record<string, { enum?: string[] }>;
+        };
+        const allowedKeys = new Set(['id', ...Object.keys(schema.properties ?? {})]);
+        for (const key of Object.keys(comp)) {
+          expect(allowedKeys.has(key)).toBe(true);
+        }
+
+        // Verify enum properties match catalog.json enum allow-lists
+        for (const [propKey, propSchema] of Object.entries(schema.properties ?? {})) {
+          if (Array.isArray(propSchema.enum) && comp[propKey] !== undefined) {
+            expect(propSchema.enum).toContain(comp[propKey]);
+          }
+        }
       }
       expect(componentIds.has('root')).toBe(true);
 
@@ -32,7 +48,7 @@ describe('lib/compiler A2UI v1.0 wire generator', () => {
     }
   });
 
-  it('compiles the External Contractor surface with tax ID pattern, hour cap slider, alert, and NDA gate', () => {
+  it('compiles the External Contractor surface with tax ID @path binding, hour cap slider, alert, and NDA gate', () => {
     const [, componentsMsg, dataModelMsg] = compilePersonaSurface('contractor');
     const types = componentsMsg.updateComponents.components.map((c) => c.component);
 
@@ -42,7 +58,7 @@ describe('lib/compiler A2UI v1.0 wire generator', () => {
     expect(types).toContain('AgCheckbox');
 
     const taxInput = componentsMsg.updateComponents.components.find((c) => c.name === 'taxId');
-    expect(taxInput?.pattern).toBe('^(\\d{2}-\\d{7}|\\d{3}-\\d{2}-\\d{4})$');
+    expect(taxInput?.value).toEqual({ '@path': '/taxId' });
     expect(dataModelMsg.updateDataModel.value.weeklyHours).toBe(30);
   });
 
@@ -61,11 +77,11 @@ describe('lib/compiler A2UI v1.0 wire generator', () => {
     expect(dataModelMsg.updateDataModel.value.sandboxScope).toBe('webhooks:read_write');
   });
 
-  it('compiles the Ops Admin policy surface with target persona select, SLA slider, dual-approval toggle, and alert', () => {
+  it('compiles the Ops Admin policy surface with target persona combobox, SLA slider, dual-approval toggle, and alert', () => {
     const [, componentsMsg, dataModelMsg] = compilePersonaSurface('ops-policy');
     const types = componentsMsg.updateComponents.components.map((c) => c.component);
 
-    expect(types).toContain('AgSelect');
+    expect(types).toContain('AgCombobox');
     expect(types).toContain('AgSlider');
     expect(types).toContain('AgToggle');
     expect(types).toContain('AgInput');
