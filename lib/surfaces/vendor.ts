@@ -55,6 +55,7 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         label: 'Vendor Organization Name',
         name: 'organizationName',
         placeholder: 'Acme Telemetry Inc.',
+        rounded: true,
         required: true,
         value: { '@path': '/organizationName' },
       },
@@ -65,6 +66,7 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         name: 'technicalContactEmail',
         type: 'email',
         placeholder: 'secops@acmetelemetry.com',
+        rounded: true,
         required: true,
         value: { '@path': '/technicalContactEmail' },
       },
@@ -87,6 +89,7 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         name: 'webhookUrl',
         type: 'url',
         placeholder: ['https', '://hooks.partner.example/a2ui'].join(''),
+        rounded: true,
         required: true,
         value: { '@path': '/webhookUrl' },
       },
@@ -103,6 +106,7 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         component: 'AgButton',
         label: 'Issue Sandbox Credentials',
         variant: 'primary',
+        shape: 'rounded',
         action: {
           event: {
             name: 'submit_onboarding',

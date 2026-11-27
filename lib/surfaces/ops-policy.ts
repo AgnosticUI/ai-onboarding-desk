@@ -43,6 +43,7 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         component: 'AgAlert',
         variant: 'warning',
         borderedLeft: true,
+        rounded: true,
         children: ['ops_governance_alert_text'],
       },
       {
@@ -70,6 +71,7 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         name: 'policyOwnerEmail',
         type: 'email',
         placeholder: 'ops@acme.io',
+        rounded: true,
         required: true,
         value: { '@path': '/policyOwnerEmail' },
       },
@@ -109,6 +111,7 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         label: 'Policy Rule Description',
         name: 'policyNotes',
         placeholder: 'Require security review above 25 weekly hours.',
+        rounded: true,
         required: true,
         value: { '@path': '/policyNotes' },
       },
@@ -117,6 +120,7 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         component: 'AgButton',
         label: 'Publish Policy Guardrail',
         variant: 'primary',
+        shape: 'rounded',
         action: {
           event: {
             name: 'submit_onboarding',

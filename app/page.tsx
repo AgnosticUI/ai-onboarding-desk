@@ -16,15 +16,13 @@ export default async function HomePage() {
   const initialMessages = compilePersonaSurface('fte');
 
   return (
-    <main className="mx-auto max-w-6xl px-4 sm:px-6 py-6 sm:py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--ag-text-primary)]">
-          Day-1 Generative Onboarding Workspace
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 py-6">
+      <div className="mb-5">
+        <h1 className="text-xl font-bold tracking-tight text-[var(--ag-text-primary)]">
+          Day-1 Generative Onboarding
         </h1>
-        <p className="mt-1 text-sm text-[var(--ag-text-secondary)]">
-          Select an onboarding persona or tailor the prompt to stream governed AgnosticUI A2UI
-          v1.0 surfaces with native <code className="font-mono text-xs">ElementInternals</code>{' '}
-          validation and Server Action persistence.
+        <p className="mt-0.5 text-xs text-[var(--ag-text-secondary)]">
+          Choose a role to stream a governed A2UI surface with native FACE validation.
         </p>
       </div>
 

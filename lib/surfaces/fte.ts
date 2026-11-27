@@ -62,6 +62,7 @@ export function buildFteSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
         label: 'Full Legal Name',
         name: 'fullName',
         placeholder: 'Ada Lovelace',
+        rounded: true,
         required: true,
         value: { '@path': '/fullName' },
       },
@@ -72,6 +73,7 @@ export function buildFteSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
         name: 'workEmail',
         type: 'email',
         placeholder: 'ada@acme.io',
+        rounded: true,
         required: true,
         value: { '@path': '/workEmail' },
       },
@@ -81,6 +83,7 @@ export function buildFteSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
         type: 'radio',
         legend: 'Workstation OS',
         name: 'hardwareOs',
+        shape: 'rounded',
         required: true,
         value: { '@path': '/hardwareOs' },
         options: [
@@ -137,6 +140,7 @@ export function buildFteSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
         component: 'AgButton',
         label: 'Submit FTE Onboarding',
         variant: 'primary',
+        shape: 'rounded',
         action: {
           event: {
             name: 'submit_onboarding',

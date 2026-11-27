@@ -53,3 +53,51 @@ ag-message-bubble:not(:defined) {
   display: block;
   min-height: 3.5rem;
 }
+
+/* Vertical rhythm across Light-DOM A2UI surface controls using --ag-space-* tokens */
+a2ui-surface ag-card > ag-text:first-child {
+  display: block;
+  margin-block-end: var(--ag-space-1);
+}
+
+a2ui-surface ag-card > ag-text:nth-child(2) {
+  display: block;
+  margin-block-end: var(--ag-space-5);
+  color: var(--ag-text-secondary);
+}
+
+a2ui-surface ag-alert {
+  display: block;
+  margin-block-end: var(--ag-space-5);
+}
+
+a2ui-surface ag-fieldset {
+  display: block;
+  margin-block-end: var(--ag-space-5);
+}
+
+a2ui-surface ag-fieldset > ag-input,
+a2ui-surface ag-fieldset > ag-combobox,
+a2ui-surface ag-fieldset > ag-select,
+a2ui-surface ag-fieldset > ag-selection-button-group,
+a2ui-surface ag-fieldset > ag-slider,
+a2ui-surface ag-fieldset > ag-toggle,
+a2ui-surface ag-fieldset > ag-checkbox {
+  display: block;
+  margin-block-end: var(--ag-space-4);
+}
+
+a2ui-surface ag-fieldset > *:last-child {
+  margin-block-end: var(--ag-space-0);
+}
+
+a2ui-surface ag-timeline {
+  display: block;
+  margin-block-start: var(--ag-space-2);
+  margin-block-end: var(--ag-space-5);
+}
+
+a2ui-surface ag-button {
+  display: inline-block;
+  margin-block-start: var(--ag-space-1);
+}

@@ -25,16 +25,11 @@ export async function RequestLedger() {
       className="rounded-lg border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] p-4 shadow-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--ag-border-subtle,#e5e7eb)]">
-        <div>
-          <h2 className="text-sm font-semibold text-[var(--ag-text-primary)]">
-            Live Onboarding Audit Ledger
-          </h2>
-          <p className="text-xs text-[var(--ag-text-secondary)]">
-            Server-rendered via RSC · Revalidated on submit &amp; Ops approval
-          </p>
-        </div>
+        <h2 className="text-sm font-semibold text-[var(--ag-text-primary)]">
+          Onboarding Audit Ledger
+        </h2>
 
-        <div className="flex items-center gap-2 text-xs font-medium">
+        <div className="flex items-center gap-1.5 text-xs font-medium">
           <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-amber-900">
             {pendingCount} Pending
           </span>
@@ -77,7 +72,7 @@ export async function RequestLedger() {
                   href={`/requests/${record.id}`}
                   className="font-medium text-[var(--ag-primary)] hover:underline"
                 >
-                  Review &amp; Audit ({record.auditTrail.length}) →
+                  Audit ({record.auditTrail.length}) →
                 </Link>
               </div>
             </li>

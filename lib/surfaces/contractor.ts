@@ -45,6 +45,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         component: 'AgAlert',
         variant: 'info',
         borderedLeft: true,
+        rounded: true,
         children: ['contractor_policy_alert_text'],
       },
       {
@@ -73,6 +74,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         label: 'Contractor Full Name',
         name: 'contractorName',
         placeholder: 'Grace Hopper',
+        rounded: true,
         required: true,
         value: { '@path': '/contractorName' },
       },
@@ -83,6 +85,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         name: 'contactEmail',
         type: 'email',
         placeholder: 'grace@compiler.dev',
+        rounded: true,
         required: true,
         value: { '@path': '/contactEmail' },
       },
@@ -92,6 +95,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         label: 'Legal Tax Entity / LLC Name',
         name: 'entityName',
         placeholder: 'Compiler Systems LLC',
+        rounded: true,
         required: true,
         value: { '@path': '/entityName' },
       },
@@ -102,6 +106,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         name: 'taxId',
         placeholder: '12-3456789',
         helpText: 'Format: XX-XXXXXXX (EIN) or XXX-XX-XXXX (SSN)',
+        rounded: true,
         required: true,
         value: { '@path': '/taxId' },
       },
@@ -140,6 +145,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         component: 'AgButton',
         label: 'Submit Contractor Onboarding',
         variant: 'primary',
+        shape: 'rounded',
         action: {
           event: {
             name: 'submit_onboarding',

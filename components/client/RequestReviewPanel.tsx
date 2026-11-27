@@ -59,9 +59,7 @@ export function RequestReviewPanel({
           Manager / Ops Approval Decision
         </h2>
         <p className="text-xs text-[var(--ag-text-secondary)]">
-          Current status:{' '}
-          <span className="font-mono font-semibold uppercase">{currentStatus}</span> ·
-          Commits an immutable audit log entry via Server Action after FACE validation.
+          Status: <span className="font-mono font-semibold uppercase">{currentStatus}</span>
         </p>
       </div>
 
@@ -71,19 +69,20 @@ export function RequestReviewPanel({
           e.preventDefault();
           handleDecision('approved');
         }}
-        className="space-y-3"
+        className="space-y-4"
       >
         <ReactFieldset
           legend="Approver Verification & Audit Note"
           bordered={false}
           className="p-0 border-0"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
             <ReactInput
               id="reviewer-email-input"
               name="reviewerEmail"
               label="Approver Email"
               type="email"
+              rounded={true}
               required
               value={reviewerEmail}
               onInput={(e) => {
@@ -97,6 +96,7 @@ export function RequestReviewPanel({
               name="reviewerNote"
               label="Audit Note (Optional)"
               type="text"
+              rounded={true}
               placeholder="Verified compliance gate & provisioning scope."
               value={note}
               onInput={(e) => {
@@ -107,10 +107,11 @@ export function RequestReviewPanel({
           </div>
         </ReactFieldset>
 
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-2.5 pt-1">
           <ReactButton
             type="button"
             variant="primary"
+            shape="rounded"
             size="sm"
             disabled={isPending}
             onClick={() => handleDecision('approved')}
@@ -121,6 +122,7 @@ export function RequestReviewPanel({
           <ReactButton
             type="button"
             variant="danger"
+            shape="rounded"
             size="sm"
             disabled={isPending}
             onClick={() => handleDecision('rejected')}
