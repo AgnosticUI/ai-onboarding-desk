@@ -1,7 +1,8 @@
 import 'server-only';
 
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import catalogJson from '@agnosticui/a2ui-lit/catalog.json';
 import { cache } from 'react';
 
 export interface AgnosticUICatalogSchema {
@@ -25,15 +26,10 @@ export interface CatalogGovernanceBundle {
   skillMarkdown: string;
 }
 
-const require = createRequire(import.meta.url);
-
-// Hoist static package file I/O to module level (vercel-react-best-practices §3.5)
-const rawCatalog: AgnosticUICatalogSchema = JSON.parse(
-  readFileSync(require.resolve('@agnosticui/a2ui-lit/catalog.json'), 'utf-8')
-);
+const rawCatalog = catalogJson as unknown as AgnosticUICatalogSchema;
 
 const rawSkillMarkdown: string = readFileSync(
-  require.resolve('@agnosticui/a2ui-lit/SKILL.md'),
+  join(process.cwd(), 'node_modules/@agnosticui/a2ui-lit/SKILL.md'),
   'utf-8'
 );
 
@@ -61,7 +57,7 @@ const governanceBundle: CatalogGovernanceBundle = Object.freeze({
 
 /**
  * Per-request deduplicated loader for the AgnosticUI A2UI v1.0 catalog & SKILL.md.
- * Safe for Next.js 16 Cache Components prerendering (predictable module-level static I/O).
+ * Safe for Next.js 16 Cache Components prerendering (static JSON bundle + process.cwd() SKILL.md).
  */
 export const getCatalogGovernance = cache((): CatalogGovernanceBundle => {
   return governanceBundle;

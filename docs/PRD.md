@@ -50,7 +50,9 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 │   │   ├── AppHeader.tsx                 # RSC: Brand chrome, catalog version badge, overflow menu slot
 │   │   └── RequestLedger.tsx             # RSC: Async server component reading submitted onboarding records
 │   └── client/
+│       ├── AgentSurfaceMount.tsx         # Client Boundary: next/dynamic ssr:false wrapper for Web Components
 │       ├── AgentSurfaceIsland.tsx        # Client Island: <AgA2uiSurface> + SSE stream + FACE validation loop
+│       ├── RequestReviewMount.tsx        # Client Boundary: next/dynamic ssr:false wrapper for FACE review form
 │       ├── RequestReviewPanel.tsx        # Client Island: AgnosticUI ReactInput/Fieldset/Button FACE approval form
 │       ├── WireInspectorDrawer.tsx       # Client Island: Collapsible A2UI v1.0 JSON wire & catalog inspector
 │       └── OverflowSettingsMenu.tsx      # Client Island: Understated ⋮ menu for 29 skins, dark mode & BYOK key
@@ -97,6 +99,6 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 - [x] **Task 4.4:** Build `app/requests/[id]/page.tsx` (dynamic route with `async` `params`) displaying full request details, audit history, and Manager/Ops approval controls.
 
 ### Phase 5: Verification & Portfolio Polish
-- [ ] **Task 5.1:** Verify `next typegen`, `npm run lint`, full test suite, and `next build` with zero warnings or hydration errors.
+- [x] **Task 5.1:** Verify `next typegen`, `npm run lint`, full test suite, and `next build` with zero warnings or hydration errors.
 - [ ] **Task 5.2:** Write architectural `README.md` explaining W.I.R.E. boundaries, RSC vs. Web Component hydration strategy, and A2UI v1.0 flow.
 - [ ] **Task 5.3:** Evaluate replacing plain HTML trigger/controls inside `components/client/OverflowSettingsMenu.tsx` with AgnosticUI primitives (`ReactButton` / `ReactPopover` / `ReactMenu` from `agnosticui-core`) while preserving keyboard focus accessibility and zero CLS.

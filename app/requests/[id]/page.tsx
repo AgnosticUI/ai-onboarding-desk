@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { RequestReviewPanel } from '@/components/client/RequestReviewPanel';
+import { Suspense } from 'react';
+import { RequestReviewMount } from '@/components/client/RequestReviewMount';
 import { getOnboardingRequestById } from '@/lib/store';
 import { PERSONA_METADATA, type RequestStatus } from '@/lib/validation';
 
@@ -19,9 +20,19 @@ function statusPillClass(status: RequestStatus): string {
   }
 }
 
-export default async function RequestDetailPage({
+function RequestDetailFallback() {
+  return (
+    <div className="rounded-lg border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-secondary)] p-6 text-xs text-[var(--ag-text-muted)]">
+      Loading onboarding request &amp; immutable audit ledger...
+    </div>
+  );
+}
+
+async function RequestDetailContent({
   params,
-}: RequestDetailPageProps) {
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   const record = await getOnboardingRequestById(id);
 
@@ -33,7 +44,7 @@ export default async function RequestDetailPage({
   const payloadEntries = Object.entries(record.payload);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <>
       <div className="flex items-center justify-between gap-4">
         <Link
           href="/"
@@ -83,7 +94,7 @@ export default async function RequestDetailPage({
         </dl>
       </header>
 
-      <RequestReviewPanel
+      <RequestReviewMount
         requestId={record.id}
         currentStatus={record.status}
       />
@@ -141,6 +152,18 @@ export default async function RequestDetailPage({
           ))}
         </ol>
       </section>
+    </>
+  );
+}
+
+export default function RequestDetailPage({
+  params,
+}: RequestDetailPageProps) {
+  return (
+    <main className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <Suspense fallback={<RequestDetailFallback />}>
+        <RequestDetailContent params={params} />
+      </Suspense>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { submitOnboardingAction } from '@/app/actions/onboarding';
-import { AgentSurfaceIsland } from '@/components/client/AgentSurfaceIsland';
+import { AgentSurfaceMount } from '@/components/client/AgentSurfaceMount';
 import { RequestLedger } from '@/components/server/RequestLedger';
 import { compilePersonaSurface } from '@/lib/compiler';
 
@@ -30,7 +30,7 @@ export default async function HomePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7">
-          <AgentSurfaceIsland
+          <AgentSurfaceMount
             initialPersonaId="fte"
             initialMessages={initialMessages}
             onSubmitSurface={submitOnboardingAction}
