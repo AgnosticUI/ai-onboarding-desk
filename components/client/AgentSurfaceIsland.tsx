@@ -8,7 +8,10 @@ import {
 } from '@agnosticui/a2ui-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { BYOK_SESSION_STORAGE_KEY } from '@/components/client/OverflowSettingsMenu';
+import {
+  BYOK_SESSION_STORAGE_KEY,
+  THROTTLE_SESSION_STORAGE_KEY,
+} from '@/components/client/OverflowSettingsMenu';
 import { parseSseChunkBuffer } from '@/lib/sse-client';
 import {
   PERSONA_LIST,
@@ -31,6 +34,12 @@ interface AgentSurfaceIslandProps {
     personaId: OnboardingPersonaId,
     dataModel: Record<string, unknown>
   ) => Promise<SurfaceSubmissionOutcome>;
+}
+
+function pauseMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
 }
 
 export function AgentSurfaceIsland({
@@ -135,8 +144,10 @@ export function AgentSurfaceIsland({
     resetSurface();
 
     let byokKey = '';
+    let throttle50 = false;
     try {
       byokKey = window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY)?.trim() ?? '';
+      throttle50 = window.sessionStorage.getItem(THROTTLE_SESSION_STORAGE_KEY) === '1';
     } catch {
       // Ignore restricted storage contexts
     }
@@ -179,9 +190,12 @@ export function AgentSurfaceIsland({
         );
         remainder = parsed.remainder;
 
-        if (parsed.messages.length > 0) {
-          accumulated.push(...parsed.messages);
-          processMessages(parsed.messages);
+        for (const msg of parsed.messages) {
+          if (throttle50) {
+            await pauseMs(280);
+          }
+          accumulated.push(msg);
+          processMessages([msg]);
           setWireFrames([...accumulated]);
         }
 
@@ -197,8 +211,7 @@ export function AgentSurfaceIsland({
       setIsStreaming(false);
     }
   }
-
-    useEffect(() => {
+  useEffect(() => {
     window.dispatchEvent(
       new CustomEvent('ag:a2ui-wire-snapshot', {
         detail: {

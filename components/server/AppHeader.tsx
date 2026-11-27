@@ -51,14 +51,7 @@ export function AppHeader() {
           </span>
         </div>
 
-        <nav aria-label="Primary navigation" className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="text-xs font-medium text-[var(--ag-text-secondary)] hover:text-[var(--ag-text-primary)] transition-colors"
-          >
-            Desk
-          </Link>
-
+        <div className="flex items-center">
           <Suspense
             fallback={
               <OverflowSettingsMenu
@@ -69,7 +62,7 @@ export function AppHeader() {
           >
             <HeaderSettingsSlot />
           </Suspense>
-        </nav>
+        </div>
       </div>
     </header>
   );

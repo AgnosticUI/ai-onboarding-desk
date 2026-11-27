@@ -9,6 +9,7 @@ import {
 } from '@/lib/skins';
 
 export const BYOK_SESSION_STORAGE_KEY = 'ag_onboarding_byok_openai_key';
+export const THROTTLE_SESSION_STORAGE_KEY = 'ag_onboarding_stream_throttle_50';
 
 interface OverflowSettingsMenuProps {
   initialThemeMode: ThemeMode;
@@ -48,6 +49,7 @@ export function OverflowSettingsMenu({
   });
   const [byokKey, setByokKey] = useState<string>('');
   const [byokSaved, setByokSaved] = useState(false);
+  const [slowStream, setSlowStream] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [optimisticPrefs, setOptimisticPrefs] = useOptimistic<
     PreferenceState,
@@ -104,9 +106,28 @@ export function OverflowSettingsMenu({
       if (next) {
         try {
           setByokKey(window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY) ?? '');
+          setSlowStream(
+            window.sessionStorage.getItem(THROTTLE_SESSION_STORAGE_KEY) === '1'
+          );
         } catch {
           // Ignore storage access errors in restricted browser contexts
         }
+      }
+      return next;
+    });
+  }
+
+  function handleToggleSlowStream() {
+    setSlowStream((prev) => {
+      const next = !prev;
+      try {
+        if (next) {
+          window.sessionStorage.setItem(THROTTLE_SESSION_STORAGE_KEY, '1');
+        } else {
+          window.sessionStorage.removeItem(THROTTLE_SESSION_STORAGE_KEY);
+        }
+      } catch {
+        // Ignore storage access errors
       }
       return next;
     });
@@ -143,17 +164,16 @@ export function OverflowSettingsMenu({
       // Ignore storage access errors
     }
   }
-
-    return (
+  return (
     <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={handleToggleOpen}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label="Workspace settings: theme, 29 AgnosticUI skins, A2UI wire inspector, and optional API key"
+        aria-label="Workspace settings: theme, 29 AgnosticUI skins, stream speed, A2UI wire inspector, and optional API key"
         title="Appearance & Studio Settings"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-secondary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ag-primary-border)] transition-colors"
+        className="cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-secondary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ag-primary-border)] transition-colors"
       >
         <span aria-hidden="true" className="text-base font-semibold leading-none">
           &#8942;
@@ -195,7 +215,7 @@ export function OverflowSettingsMenu({
                     type="button"
                     onClick={() => handleThemeChange(mode)}
                     aria-pressed={active}
-                    className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize border transition-colors ${
+                    className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium capitalize border transition-colors ${
                       active
                         ? 'border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]'
                         : 'border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] text-[var(--ag-text-secondary)] hover:text-[var(--ag-text-primary)]'
@@ -233,7 +253,7 @@ export function OverflowSettingsMenu({
                           type="button"
                           onClick={() => handleSkinChange(skin.id)}
                           aria-pressed={selected}
-                          className={`flex items-center gap-2 rounded px-2 py-1 text-left text-xs transition-colors border ${
+                          className={`cursor-pointer flex items-center gap-2 rounded px-2 py-1 text-left text-xs transition-colors border ${
                             selected
                               ? 'border-[var(--ag-primary-border)] bg-[var(--ag-background-primary)] font-semibold text-[var(--ag-text-primary)]'
                               : 'border-transparent hover:bg-[var(--ag-background-primary)] text-[var(--ag-text-secondary)]'
@@ -251,6 +271,32 @@ export function OverflowSettingsMenu({
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          <div className="mt-4 border-t border-[var(--ag-border-subtle)] pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="block text-xs font-medium uppercase tracking-wider text-[var(--ag-text-muted)]">
+                  Demo Stream Speed
+                </span>
+                <p className="text-[11px] text-[var(--ag-text-muted)]">
+                  Throttle SSE frames to 50% to observe progressive A2UI rendering
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={slowStream}
+                onClick={handleToggleSlowStream}
+                className={`cursor-pointer shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                  slowStream
+                    ? 'border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]'
+                    : 'border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] text-[var(--ag-text-secondary)]'
+                }`}
+              >
+                {slowStream ? '50% Speed · On' : '100% Speed'}
+              </button>
             </div>
           </div>
 
@@ -276,7 +322,7 @@ export function OverflowSettingsMenu({
               />
               <button
                 type="submit"
-                className="rounded-md bg-[var(--ag-primary)] px-2.5 py-1.5 text-xs font-medium text-[var(--ag-primary-fg)] hover:opacity-90"
+                className="cursor-pointer rounded-md bg-[var(--ag-primary)] px-2.5 py-1.5 text-xs font-medium text-[var(--ag-primary-fg)] hover:opacity-90"
               >
                 {byokSaved ? 'Saved' : 'Apply'}
               </button>
@@ -292,7 +338,7 @@ export function OverflowSettingsMenu({
                 type="button"
                 onClick={() => setShowWireInspector((prev) => !prev)}
                 aria-expanded={showWireInspector}
-                className="rounded border border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] px-2 py-1 text-xs font-medium text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-primary)]"
+                className="cursor-pointer rounded border border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] px-2 py-1 text-xs font-medium text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-primary)]"
               >
                 {showWireInspector
                   ? 'Hide Inspector'
@@ -300,14 +346,14 @@ export function OverflowSettingsMenu({
               </button>
             </div>
 
-            {showWireInspector ? (
+                        {showWireInspector ? (
               <div className="mt-2.5 space-y-2">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setWireTab('wire')}
                     aria-pressed={wireTab === 'wire'}
-                    className={`rounded px-2 py-0.5 text-[11px] font-medium border ${
+                    className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium border ${
                       wireTab === 'wire'
                         ? 'border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]'
                         : 'border-[var(--ag-border-subtle)] text-[var(--ag-text-secondary)]'
@@ -319,7 +365,7 @@ export function OverflowSettingsMenu({
                     type="button"
                     onClick={() => setWireTab('data')}
                     aria-pressed={wireTab === 'data'}
-                    className={`rounded px-2 py-0.5 text-[11px] font-medium border ${
+                    className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium border ${
                       wireTab === 'data'
                         ? 'border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]'
                         : 'border-[var(--ag-border-subtle)] text-[var(--ag-text-secondary)]'
