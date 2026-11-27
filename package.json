@@ -12,8 +12,8 @@
   "dependencies": {
     "@a2ui/lit": "^0.15.0",
     "@a2ui/web_core": "^0.15.0",
-    "@agnosticui/a2ui-lit": "^2.0.0-alpha.5",
-    "@agnosticui/a2ui-react": "^2.0.0-alpha.5",
+    "@agnosticui/a2ui-lit": "^2.0.0-alpha.6",
+    "@agnosticui/a2ui-react": "^2.0.0-alpha.6",
     "@ai-sdk/openai": "^4.0.125",
     "@lit/react": "^1.0.8",
     "agnosticui-core": "^2.0.0-alpha.33",

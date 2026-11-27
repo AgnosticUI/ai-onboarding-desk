@@ -100,5 +100,5 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 
 ### Phase 5: Verification & Portfolio Polish
 - [x] **Task 5.1:** Verify `next typegen`, `npm run lint`, full test suite, and `next build` with zero warnings or hydration errors.
-- [ ] **Task 5.2:** Write architectural `README.md` explaining W.I.R.E. boundaries, RSC vs. Web Component hydration strategy, and A2UI v1.0 flow.
-- [ ] **Task 5.3:** Evaluate replacing plain HTML trigger/controls inside `components/client/OverflowSettingsMenu.tsx` with AgnosticUI primitives (`ReactButton` / `ReactPopover` / `ReactMenu` from `agnosticui-core`) while preserving keyboard focus accessibility and zero CLS.
+- [x] **Task 5.2:** Write architectural `README.md` explaining W.I.R.E. boundaries, RSC vs. Web Component hydration strategy, and A2UI v1.0 flow.
+- [x] **Task 5.3:** Evaluate replacing plain HTML trigger/controls inside `components/client/OverflowSettingsMenu.tsx` with AgnosticUI primitives (`ReactButton` / `ReactPopover` / `ReactMenu` from `agnosticui-core`) while preserving keyboard focus accessibility and zero CLS.
