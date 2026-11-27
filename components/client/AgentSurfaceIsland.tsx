@@ -131,7 +131,8 @@ export function AgentSurfaceIsland({
       seededRef.current = true;
       processMessages(initialMessages);
     }
-  }, [initialMessages, processMessages]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function streamPersonaSurface(
     targetPersona: OnboardingPersonaId,
@@ -190,12 +191,12 @@ export function AgentSurfaceIsland({
         );
         remainder = parsed.remainder;
 
-        for (const msg of parsed.messages) {
+        if (parsed.messages.length > 0) {
           if (throttle50) {
-            await pauseMs(280);
+            await pauseMs(350);
           }
-          accumulated.push(msg);
-          processMessages([msg]);
+          accumulated.push(...parsed.messages);
+          processMessages(parsed.messages);
           setWireFrames([...accumulated]);
         }
 
