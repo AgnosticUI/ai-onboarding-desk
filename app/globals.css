@@ -104,3 +104,36 @@ a2ui-surface ag-button {
   display: inline-block;
   margin-block-start: var(--ag-space-1);
 }
+
+/* Wedge-into-slot entrance animation for newly submitted Onboarding Audit Ledger rows */
+@keyframes ledger-wedge-slot {
+  0% {
+    opacity: 0;
+    transform: translateX(-1.25rem) scale(0.97);
+    background-color: var(--ag-primary-background);
+    box-shadow: inset 3px 0 0 var(--ag-primary-border);
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(0.2rem) scale(1.005);
+    background-color: var(--ag-primary-background);
+    box-shadow: inset 3px 0 0 var(--ag-primary-border);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    background-color: transparent;
+    box-shadow: inset 0 0 0 transparent;
+  }
+}
+
+.ledger-wedge-enter {
+  animation: ledger-wedge-slot 680ms var(--ag-fx-ease-spring-sm, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  border-radius: var(--ag-radius-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ledger-wedge-enter {
+    animation: none;
+  }
+}

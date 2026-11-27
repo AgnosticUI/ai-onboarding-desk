@@ -6,6 +6,7 @@ import {
   useA2uiSurface,
   type A2uiWireMessage,
 } from '@agnosticui/a2ui-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { BYOK_SESSION_STORAGE_KEY } from '@/components/client/OverflowSettingsMenu';
 import { parseSseChunkBuffer } from '@/lib/sse-client';
@@ -215,7 +216,7 @@ export function AgentSurfaceIsland({
   return (
     <div className="space-y-4">
       <div
-        role="tablist"
+        role="group"
         aria-label="Onboarding persona selector"
         className="grid grid-cols-2 lg:grid-cols-4 gap-2.5"
       >
@@ -225,11 +226,10 @@ export function AgentSurfaceIsland({
             <button
               key={persona.id}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => handleSelectPersona(persona.id)}
               disabled={isStreaming}
-              className={`rounded-lg border p-3 text-left transition-colors ${
+              className={`cursor-pointer rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed ${
                 active
                   ? 'border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-text-primary)] shadow-xs'
                   : 'border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] text-[var(--ag-text-secondary)] hover:bg-[var(--ag-background-secondary)]'
@@ -270,14 +270,14 @@ export function AgentSurfaceIsland({
             <button
               type="submit"
               disabled={isStreaming}
-              className="rounded-md bg-[var(--ag-primary)] px-4 py-2 text-sm font-medium text-[var(--ag-primary-fg)] hover:opacity-90 disabled:opacity-50 transition-opacity"
+              className="cursor-pointer rounded-md bg-[var(--ag-primary)] px-4 py-2 text-sm font-medium text-[var(--ag-primary-fg)] hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
               {isStreaming ? 'Streaming...' : 'Stream Surface'}
             </button>
             <button
               type="button"
               onClick={handleManualValidateCheck}
-              className="rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] px-3 py-2 text-xs font-medium text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-secondary)]"
+              className="cursor-pointer rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] px-3 py-2 text-xs font-medium text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-secondary)]"
             >
               Check FACE
             </button>
@@ -303,7 +303,17 @@ export function AgentSurfaceIsland({
               : 'border-amber-300 bg-amber-50 text-amber-950'
           }`}
         >
-          <p className="font-medium">{submissionOutcome.message}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-medium">{submissionOutcome.message}</p>
+            {submissionOutcome.ok && submissionOutcome.requestId ? (
+              <Link
+                href={`/requests/${submissionOutcome.requestId}`}
+                className="inline-flex items-center rounded bg-emerald-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-900 transition-colors"
+              >
+                Open Audit Record →
+              </Link>
+            ) : null}
+          </div>
           {submissionOutcome.issues && submissionOutcome.issues.length > 0 ? (
             <ul className="mt-1.5 list-disc pl-5 text-xs space-y-0.5">
               {submissionOutcome.issues.map((issue) => (
