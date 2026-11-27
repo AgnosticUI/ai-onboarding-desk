@@ -90,7 +90,7 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 - [x] **Task 3.2:** Build `components/client/WireInspectorDrawer.tsx` so users/interviewers can inspect live A2UI v1.0 JSON frames and data-model bindings on demand.
 
 ### Phase 4: Server Actions, Dynamic Routes & Manager Approval Flow
-- [ ] **Task 4.1:** Build `lib/store.ts` (typed request & audit trail store) + companion unit spec.
+- [x] **Task 4.1:** Build `lib/store.ts` (typed request & audit trail store) + companion unit spec.
 - [ ] **Task 4.2:** Build `app/actions/onboarding.ts` (`submitOnboardingAction` and `reviewOnboardingAction` with server-side validation, auth/role guard, and `revalidatePath`) + action test spec.
 - [ ] **Task 4.3:** Build `components/server/RequestLedger.tsx` (RSC) and wire `app/page.tsx` with `<Suspense>` boundaries and persona launchpad.
 - [ ] **Task 4.4:** Build `app/requests/[id]/page.tsx` (dynamic route with `async` `params`) displaying full request details, audit history, and Manager/Ops approval controls.
