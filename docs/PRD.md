@@ -78,7 +78,7 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 - [x] **Task 1.2:** Install and configure `@agnosticui/a2ui-react`, `agnosticui-core`, and Vercel AI SDK (`ai`, `@ai-sdk/openai` or `@ai-sdk/google`), plus generate `.context/a2ui-context.md`.
 - [x] **Task 1.3:** Build `lib/catalog.ts` (server-only `React.cache()` loader for `agnosticui-catalog.json` & `SKILL.md`) + companion unit spec.
 - [x] **Task 1.4:** Build `app/layout.tsx` with `agnosticui-core` token stylesheets, `:not(:defined)` zero-FOUC CSS rules, and server-side theme/skin cookie read.
-- [ ] **Task 1.5:** Build `components/server/AppHeader.tsx` (RSC) and `components/client/OverflowSettingsMenu.tsx` (understated `⋮` menu for 29 skins + dark mode + `app/actions/preferences.ts` cookie Server Action).
+- [x] **Task 1.5:** Build `components/server/AppHeader.tsx` (RSC) and `components/client/OverflowSettingsMenu.tsx` (understated `⋮` menu for 29 skins + dark mode + `app/actions/preferences.ts` cookie Server Action).
 
 ### Phase 2: A2UI Wire Compiler & Streaming Route Handler
 - [ ] **Task 2.1:** Define typed domain models and server-side validation rules in `lib/validation.ts` + companion unit spec.
@@ -98,3 +98,4 @@ Turn Day-1 onboarding from a static, bureaucratic paperwork slog into a tailored
 ### Phase 5: Verification & Portfolio Polish
 - [ ] **Task 5.1:** Verify `next typegen`, `npm run lint`, full test suite, and `next build` with zero warnings or hydration errors.
 - [ ] **Task 5.2:** Write architectural `README.md` explaining W.I.R.E. boundaries, RSC vs. Web Component hydration strategy, and A2UI v1.0 flow.
+- [ ] **Task 5.3:** Evaluate and migrate `components/client/OverflowSettingsMenu.tsx` (and applicable chrome buttons) to native `agnosticui-core` Web Components (`AgPopover` / `AgMenu` / `AgButton`) with SSR-safe dynamic client loading (`next/dynamic` `ssr: false` or guarded `customElements.define`), `:not(:defined)` placeholder sizing in `app/globals.css`, and preserved focus/keyboard accessibility.
