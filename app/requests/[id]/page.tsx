@@ -45,16 +45,13 @@ async function RequestDetailContent({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
+      <div>
         <Link
           href="/"
           className="text-xs font-medium text-[var(--ag-primary-text)] hover:underline"
         >
           ← Back to Generative Onboarding Desk
         </Link>
-        <span className="font-mono text-xs text-[var(--ag-text-muted)]">
-          {record.id}
-        </span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
