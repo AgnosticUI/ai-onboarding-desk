@@ -18,7 +18,7 @@ a2ui-surface:not(:defined) {
   display: block;
   min-height: 22rem;
   border-radius: var(--ag-radius-lg);
-  border: 1px solid var(--ag-border-subtle, #e5e7eb);
+  border: 1px solid var(--ag-border-subtle);
   background-color: var(--ag-background-secondary);
 }
 
@@ -58,7 +58,7 @@ ag-message-bubble:not(:defined) {
   min-height: 3.5rem;
 }
 
-/* Vertical rhythm across Light-DOM A2UI surface controls using --ag-space-* tokens */
+/* Pure vertical spacing rhythm across Light-DOM A2UI surface controls (--ag-space-*) */
 a2ui-surface ag-card > ag-text:first-child {
   display: block;
   margin-block-end: var(--ag-space-1);
@@ -67,7 +67,6 @@ a2ui-surface ag-card > ag-text:first-child {
 a2ui-surface ag-card > ag-text:nth-child(2) {
   display: block;
   margin-block-end: var(--ag-space-5);
-  color: var(--ag-text-secondary);
 }
 
 a2ui-surface ag-alert {

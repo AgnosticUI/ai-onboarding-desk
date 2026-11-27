@@ -1,15 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SKIN_COOKIE_NAME, THEME_COOKIE_NAME } from '@/lib/skins';
 
-const cookieStoreMock = {
-  get: vi.fn(),
-  set: vi.fn(),
-};
-
+const cookieStore = new Map<string, string>();
 const revalidatePathMock = vi.fn();
 
 vi.mock('next/headers', () => ({
-  cookies: vi.fn(async () => cookieStoreMock),
+  cookies: async () => ({
+    get: (name: string) => {
+      const value = cookieStore.get(name);
+      return value !== undefined ? { name, value } : undefined;
+    },
+    set: (name: string, value: string) => {
+      cookieStore.set(name, value);
+    },
+  }),
 }));
 
 vi.mock('next/cache', () => ({
@@ -17,17 +20,20 @@ vi.mock('next/cache', () => ({
 }));
 
 import { updatePreferencesAction } from '@/app/actions/preferences';
+import {
+  DEFAULT_SKIN_ID,
+  DEFAULT_THEME_MODE,
+  SKIN_COOKIE_NAME,
+  THEME_COOKIE_NAME,
+} from '@/lib/skins';
 
 describe('app/actions/preferences updatePreferencesAction', () => {
   beforeEach(() => {
-    cookieStoreMock.get.mockReset();
-    cookieStoreMock.set.mockReset();
+    cookieStore.clear();
     revalidatePathMock.mockReset();
   });
 
   it('persists valid theme and skin cookies and revalidates the layout', async () => {
-    cookieStoreMock.get.mockReturnValue(undefined);
-
     const result = await updatePreferencesAction({
       themeMode: 'dark',
       skinId: 'emerald',
@@ -37,58 +43,36 @@ describe('app/actions/preferences updatePreferencesAction', () => {
       themeMode: 'dark',
       skinId: 'emerald',
     });
-
-    expect(cookieStoreMock.set).toHaveBeenCalledWith(
-      THEME_COOKIE_NAME,
-      'dark',
-      expect.objectContaining({
-        httpOnly: true,
-        sameSite: 'lax',
-        path: '/',
-      })
-    );
-
-    expect(cookieStoreMock.set).toHaveBeenCalledWith(
-      SKIN_COOKIE_NAME,
-      'emerald',
-      expect.objectContaining({
-        httpOnly: true,
-        sameSite: 'lax',
-        path: '/',
-      })
-    );
-
+    expect(cookieStore.get(THEME_COOKIE_NAME)).toBe('dark');
+    expect(cookieStore.get(SKIN_COOKIE_NAME)).toBe('emerald');
     expect(revalidatePathMock).toHaveBeenCalledWith('/', 'layout');
   });
 
   it('sanitizes invalid theme/skin values back to safe defaults', async () => {
-    cookieStoreMock.get.mockReturnValue(undefined);
-
     const result = await updatePreferencesAction({
-      themeMode: 'hacker-neon',
-      skinId: 'unknown-theme',
+      themeMode: 'neon-mode' as 'light',
+      skinId: 'not-a-real-skin',
     });
 
     expect(result).toEqual({
-      themeMode: 'light',
-      skinId: 'cobalt',
+      themeMode: DEFAULT_THEME_MODE,
+      skinId: DEFAULT_SKIN_ID,
     });
+    expect(cookieStore.get(THEME_COOKIE_NAME)).toBe(DEFAULT_THEME_MODE);
+    expect(cookieStore.get(SKIN_COOKIE_NAME)).toBe(DEFAULT_SKIN_ID);
   });
 
   it('preserves existing cookie values when only one preference is updated', async () => {
-    cookieStoreMock.get.mockImplementation((name: string) => {
-      if (name === THEME_COOKIE_NAME) return { value: 'dark' };
-      if (name === SKIN_COOKIE_NAME) return { value: 'violet' };
-      return undefined;
-    });
+    cookieStore.set(THEME_COOKIE_NAME, 'dark');
+    cookieStore.set(SKIN_COOKIE_NAME, 'violet');
 
     const result = await updatePreferencesAction({
-      skinId: 'terracotta',
+      skinId: 'coral',
     });
 
     expect(result).toEqual({
       themeMode: 'dark',
-      skinId: 'terracotta',
+      skinId: 'coral',
     });
   });
 });

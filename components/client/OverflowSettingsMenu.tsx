@@ -20,6 +20,12 @@ interface PreferenceState {
   skinId: string;
 }
 
+interface WireSnapshot {
+  messages: unknown[];
+  liveDataModel: unknown;
+  streamSource: string;
+}
+
 const SKIN_GROUPS: readonly SkinGroup[] = [
   'Core',
   'Oceanic & Sky',
@@ -33,6 +39,13 @@ export function OverflowSettingsMenu({
   initialSkinId,
 }: OverflowSettingsMenuProps) {
   const [open, setOpen] = useState(false);
+  const [showWireInspector, setShowWireInspector] = useState(false);
+  const [wireTab, setWireTab] = useState<'wire' | 'data'>('wire');
+  const [wireSnapshot, setWireSnapshot] = useState<WireSnapshot>({
+    messages: [],
+    liveDataModel: {},
+    streamSource: 'initial-ssr',
+  });
   const [byokKey, setByokKey] = useState<string>('');
   const [byokSaved, setByokSaved] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -44,6 +57,20 @@ export function OverflowSettingsMenu({
     (current, patch) => ({ ...current, ...patch })
   );
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleWireSnapshot(event: Event) {
+      const custom = event as CustomEvent<WireSnapshot>;
+      if (custom.detail) {
+        setWireSnapshot(custom.detail);
+      }
+    }
+
+    window.addEventListener('ag:a2ui-wire-snapshot', handleWireSnapshot);
+    return () => {
+      window.removeEventListener('ag:a2ui-wire-snapshot', handleWireSnapshot);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -71,7 +98,7 @@ export function OverflowSettingsMenu({
     };
   }, [open]);
 
-    function handleToggleOpen() {
+  function handleToggleOpen() {
     setOpen((prev) => {
       const next = !prev;
       if (next) {
@@ -117,28 +144,29 @@ export function OverflowSettingsMenu({
     }
   }
 
-  return (
+    return (
     <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={handleToggleOpen}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label="Workspace settings: theme, 29 AgnosticUI skins, and optional API key"
+        aria-label="Workspace settings: theme, 29 AgnosticUI skins, A2UI wire inspector, and optional API key"
         title="Appearance & Studio Settings"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-secondary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ag-primary)] transition-colors"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-secondary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ag-primary-border)] transition-colors"
       >
-        <span aria-hidden="true" className="text-lg font-semibold leading-none">
+        <span aria-hidden="true" className="text-base font-semibold leading-none">
           &#8942;
         </span>
       </button>
+
       {open ? (
         <div
           role="dialog"
           aria-label="Appearance and runtime settings"
-          className="absolute right-0 mt-2 w-80 sm:w-96 rounded-lg border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] p-4 shadow-xl z-50 text-left"
+          className="absolute right-0 mt-2 w-80 sm:w-96 max-h-[82vh] overflow-y-auto rounded-lg border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] p-4 shadow-xl z-50 text-left"
         >
-          <div className="flex items-center justify-between border-b border-[var(--ag-border-subtle,#e5e7eb)] pb-2.5">
+          <div className="flex items-center justify-between border-b border-[var(--ag-border-subtle)] pb-2.5">
             <div>
               <h2 className="text-sm font-semibold text-[var(--ag-text-primary)]">
                 Workspace Preferences
@@ -148,7 +176,7 @@ export function OverflowSettingsMenu({
               </p>
             </div>
             {isPending ? (
-              <span className="text-xs font-medium text-[var(--ag-primary)]">
+              <span className="text-xs font-medium text-[var(--ag-primary-text)]">
                 Saving...
               </span>
             ) : null}
@@ -169,8 +197,8 @@ export function OverflowSettingsMenu({
                     aria-pressed={active}
                     className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize border transition-colors ${
                       active
-                        ? 'border-[var(--ag-primary)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]'
-                        : 'border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-secondary)] text-[var(--ag-text-secondary)] hover:text-[var(--ag-text-primary)]'
+                        ? 'border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]'
+                        : 'border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] text-[var(--ag-text-secondary)] hover:text-[var(--ag-text-primary)]'
                     }`}
                   >
                     {mode}
@@ -185,12 +213,12 @@ export function OverflowSettingsMenu({
               <span className="text-xs font-medium uppercase tracking-wider text-[var(--ag-text-muted)]">
                 AgnosticUI Skins ({AGNOSTIC_SKINS.length})
               </span>
-              <span className="text-xs font-mono text-[var(--ag-primary)]">
+              <span className="text-xs font-mono text-[var(--ag-primary-text)]">
                 {optimisticPrefs.skinId}
               </span>
             </div>
 
-            <div className="max-h-52 overflow-y-auto pr-1 space-y-3 border border-[var(--ag-border-subtle,#e5e7eb)] rounded-md p-2.5 bg-[var(--ag-background-secondary)]">
+            <div className="max-h-48 overflow-y-auto pr-1 space-y-3 border border-[var(--ag-border-subtle)] rounded-md p-2.5 bg-[var(--ag-background-secondary)]">
               {SKIN_GROUPS.map((group) => (
                 <div key={group}>
                   <div className="text-[11px] font-semibold text-[var(--ag-text-muted)] mb-1">
@@ -207,7 +235,7 @@ export function OverflowSettingsMenu({
                           aria-pressed={selected}
                           className={`flex items-center gap-2 rounded px-2 py-1 text-left text-xs transition-colors border ${
                             selected
-                              ? 'border-[var(--ag-primary)] bg-[var(--ag-background-primary)] font-semibold text-[var(--ag-text-primary)]'
+                              ? 'border-[var(--ag-primary-border)] bg-[var(--ag-background-primary)] font-semibold text-[var(--ag-text-primary)]'
                               : 'border-transparent hover:bg-[var(--ag-background-primary)] text-[var(--ag-text-secondary)]'
                           }`}
                         >
@@ -228,7 +256,7 @@ export function OverflowSettingsMenu({
 
           <form
             onSubmit={handleSaveByok}
-            className="mt-4 border-t border-[var(--ag-border-subtle,#e5e7eb)] pt-3"
+            className="mt-4 border-t border-[var(--ag-border-subtle)] pt-3"
           >
             <label
               htmlFor="byok-openai-key"
@@ -236,9 +264,6 @@ export function OverflowSettingsMenu({
             >
               Optional BYOK OpenAI Key
             </label>
-            <p className="text-[11px] text-[var(--ag-text-muted)] mb-2">
-              Stored in browser <code className="font-mono">sessionStorage</code> only. Leave blank for zero-config deterministic compiler.
-            </p>
             <div className="flex gap-1.5">
               <input
                 id="byok-openai-key"
@@ -247,16 +272,78 @@ export function OverflowSettingsMenu({
                 onChange={(e) => setByokKey(e.target.value)}
                 placeholder="sk-..."
                 autoComplete="off"
-                className="min-w-0 flex-1 rounded-md border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] px-2.5 py-1.5 text-xs text-[var(--ag-text-primary)] focus:border-[var(--ag-primary)] focus:outline-none"
+                className="min-w-0 flex-1 rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] px-2.5 py-1.5 text-xs text-[var(--ag-text-primary)] focus:border-[var(--ag-primary-border)] focus:outline-none"
               />
               <button
                 type="submit"
-                className="rounded-md bg-[var(--ag-primary)] px-2.5 py-1.5 text-xs font-medium text-[var(--ag-primary-fg,#ffffff)] hover:opacity-90"
+                className="rounded-md bg-[var(--ag-primary)] px-2.5 py-1.5 text-xs font-medium text-[var(--ag-primary-fg)] hover:opacity-90"
               >
                 {byokSaved ? 'Saved' : 'Apply'}
               </button>
             </div>
           </form>
+
+          <div className="mt-4 border-t border-[var(--ag-border-subtle)] pt-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium uppercase tracking-wider text-[var(--ag-text-muted)]">
+                A2UI Wire Protocol
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowWireInspector((prev) => !prev)}
+                aria-expanded={showWireInspector}
+                className="rounded border border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] px-2 py-1 text-xs font-medium text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-primary)]"
+              >
+                {showWireInspector
+                  ? 'Hide Inspector'
+                  : `Inspect (${wireSnapshot.messages.length} frames)`}
+              </button>
+            </div>
+
+            {showWireInspector ? (
+              <div className="mt-2.5 space-y-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setWireTab('wire')}
+                    aria-pressed={wireTab === 'wire'}
+                    className={`rounded px-2 py-0.5 text-[11px] font-medium border ${
+                      wireTab === 'wire'
+                        ? 'border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]'
+                        : 'border-[var(--ag-border-subtle)] text-[var(--ag-text-secondary)]'
+                    }`}
+                  >
+                    Wire ({wireSnapshot.messages.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWireTab('data')}
+                    aria-pressed={wireTab === 'data'}
+                    className={`rounded px-2 py-0.5 text-[11px] font-medium border ${
+                      wireTab === 'data'
+                        ? 'border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]'
+                        : 'border-[var(--ag-border-subtle)] text-[var(--ag-text-secondary)]'
+                    }`}
+                  >
+                    Data Model
+                  </button>
+                  <span className="ml-auto font-mono text-[10px] text-[var(--ag-text-muted)]">
+                    {wireSnapshot.streamSource}
+                  </span>
+                </div>
+
+                <pre className="max-h-48 overflow-auto rounded border border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] p-2 text-[11px] font-mono text-[var(--ag-text-primary)]">
+                  {JSON.stringify(
+                    wireTab === 'wire'
+                      ? wireSnapshot.messages
+                      : wireSnapshot.liveDataModel ?? {},
+                    null,
+                    2
+                  )}
+                </pre>
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </div>

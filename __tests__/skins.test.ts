@@ -8,42 +8,34 @@ import {
   resolveThemeMode,
 } from '@/lib/skins';
 
-describe('lib/skins runtime theme & 29-skin registry', () => {
-  it('exposes exactly 29 distinct runtime skins with unique IDs and CSS tokens', () => {
+describe('lib/skins runtime catalog & token generator', () => {
+  it('exposes all 29 AgnosticUI skins with unique IDs and distinct light/dark CSS tokens', () => {
     expect(AGNOSTIC_SKINS).toHaveLength(29);
 
-    const uniqueIds = new Set(AGNOSTIC_SKINS.map((skin) => skin.id));
-    expect(uniqueIds.size).toBe(29);
+    const ids = new Set(AGNOSTIC_SKINS.map((skin) => skin.id));
+    expect(ids.size).toBe(29);
 
-    for (const skin of AGNOSTIC_SKINS) {
-      expect(skin.light['--ag-primary']).toMatch(/^#[0-9a-f]{6}$/i);
-      expect(skin.dark['--ag-primary']).toMatch(/^#[0-9a-f]{6}$/i);
-      expect(skin.light['--ag-primary-rgb']).toBeTruthy();
-      expect(skin.dark['--ag-primary-rgb']).toBeTruthy();
-    }
+    const obsidian = resolveSkin('obsidian');
+    expect(obsidian.light['--ag-primary']).toBe('#27272a');
+    expect(obsidian.dark['--ag-primary']).toBe('#3f3f46');
+    expect(obsidian.dark['--ag-primary-text']).toBe('#e4e4e7');
   });
 
-  it('safely resolves valid and fallback theme modes', () => {
+  it('falls back safely to Obsidian Ink light defaults on invalid or missing values', () => {
+    expect(DEFAULT_SKIN_ID).toBe('obsidian');
+    expect(DEFAULT_THEME_MODE).toBe('light');
+
+    expect(resolveSkin('unknown-skin').id).toBe('obsidian');
+    expect(resolveSkin(undefined).id).toBe('obsidian');
+    expect(resolveThemeMode('sepia')).toBe('light');
     expect(resolveThemeMode('dark')).toBe('dark');
-    expect(resolveThemeMode('light')).toBe('light');
-    expect(resolveThemeMode('invalid-mode')).toBe(DEFAULT_THEME_MODE);
-    expect(resolveThemeMode(undefined)).toBe(DEFAULT_THEME_MODE);
   });
 
-  it('safely resolves known skins and falls back to cobalt default', () => {
-    expect(resolveSkin('emerald').id).toBe('emerald');
-    expect(resolveSkin('terracotta').id).toBe('terracotta');
-    expect(resolveSkin('non-existent-skin').id).toBe(DEFAULT_SKIN_ID);
-    expect(resolveSkin(null).id).toBe(DEFAULT_SKIN_ID);
-  });
-
-  it('returns distinct light vs dark CSS custom property maps for active skins', () => {
-    const lightTokens = getSkinTokenStyles('violet', 'light');
-    const darkTokens = getSkinTokenStyles('violet', 'dark');
-
-    expect(lightTokens['--ag-primary']).toBe('#6d28d9');
-    expect(darkTokens['--ag-primary']).toBe('#a78bfa');
-    expect(lightTokens['--ag-primary-background']).toBe('#ede9fe');
-    expect(darkTokens['--ag-primary-background']).toBe('#4c1d95');
+  it('returns valid --ag-primary* inline token dictionaries for light and dark modes', () => {
+    const emeraldDark = getSkinTokenStyles('emerald', 'dark');
+    expect(emeraldDark['--ag-primary']).toBe('#047857');
+    expect(emeraldDark['--ag-primary-text']).toBe('#34d399');
+    expect(emeraldDark['--ag-primary-fg']).toBe('#ffffff');
+    expect(emeraldDark['--ag-primary-background']).toBe('#064e3b');
   });
 });

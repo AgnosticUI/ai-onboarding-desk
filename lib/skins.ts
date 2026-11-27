@@ -14,7 +14,7 @@ export interface AgnosticSkinDefinition {
 export const THEME_COOKIE_NAME = 'ag_onboarding_theme';
 export const SKIN_COOKIE_NAME = 'ag_onboarding_skin';
 export const DEFAULT_THEME_MODE: ThemeMode = 'light';
-export const DEFAULT_SKIN_ID = 'cobalt';
+export const DEFAULT_SKIN_ID = 'obsidian';
 
 export const AGNOSTIC_SKINS: readonly AgnosticSkinDefinition[] = Object.freeze(
   SKIN_SEEDS.map((seed) =>
@@ -29,14 +29,16 @@ export const AGNOSTIC_SKINS: readonly AgnosticSkinDefinition[] = Object.freeze(
         '--ag-primary-background': seed.tintLight,
         '--ag-primary-text': seed.primaryLight,
         '--ag-primary-border': seed.primaryLight,
+        '--ag-primary-fg': '#ffffff',
         '--ag-primary-rgb': seed.rgbLight,
       }),
       dark: Object.freeze({
-        '--ag-primary': seed.primaryDarkMode,
-        '--ag-primary-dark': seed.deepDark,
+        '--ag-primary': seed.deepDark,
+        '--ag-primary-dark': seed.tintDark,
         '--ag-primary-background': seed.tintDark,
         '--ag-primary-text': seed.primaryDarkMode,
         '--ag-primary-border': seed.primaryDarkMode,
+        '--ag-primary-fg': '#ffffff',
         '--ag-primary-rgb': seed.rgbDarkMode,
       }),
     })

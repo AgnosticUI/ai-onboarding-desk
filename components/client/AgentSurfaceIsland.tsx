@@ -8,7 +8,6 @@ import {
 } from '@agnosticui/a2ui-react';
 import { useEffect, useRef, useState } from 'react';
 import { BYOK_SESSION_STORAGE_KEY } from '@/components/client/OverflowSettingsMenu';
-import { WireInspectorDrawer } from '@/components/client/WireInspectorDrawer';
 import { parseSseChunkBuffer } from '@/lib/sse-client';
 import {
   PERSONA_LIST,
@@ -172,6 +171,18 @@ export function AgentSurfaceIsland({
       setIsStreaming(false);
     }
   }
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('ag:a2ui-wire-snapshot', {
+        detail: {
+          messages: wireFrames,
+          liveDataModel: liveSnapshot,
+          streamSource,
+        },
+      })
+    );
+  }, [wireFrames, liveSnapshot, streamSource]);
+
   function handleSelectPersona(nextPersona: OnboardingPersonaId) {
     setSelectedPersona(nextPersona);
     setCustomPrompt('');
@@ -220,8 +231,8 @@ export function AgentSurfaceIsland({
               disabled={isStreaming}
               className={`rounded-lg border p-3 text-left transition-colors ${
                 active
-                  ? 'border-[var(--ag-primary)] bg-[var(--ag-primary-background)] text-[var(--ag-text-primary)] shadow-xs'
-                  : 'border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] text-[var(--ag-text-secondary)] hover:bg-[var(--ag-background-secondary)]'
+                  ? 'border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-text-primary)] shadow-xs'
+                  : 'border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] text-[var(--ag-text-secondary)] hover:bg-[var(--ag-background-secondary)]'
               }`}
             >
               <div className="text-xs font-semibold text-[var(--ag-primary-text)]">
@@ -237,7 +248,7 @@ export function AgentSurfaceIsland({
 
       <form
         onSubmit={handlePromptSubmit}
-        className="rounded-lg border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-secondary)] p-3.5"
+        className="rounded-lg border border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] p-3.5"
       >
         <label
           htmlFor="onboarding-agent-prompt"
@@ -245,31 +256,28 @@ export function AgentSurfaceIsland({
         >
           Tailor Generative Surface ({activeMeta.shortLabel})
         </label>
-        <p className="mt-0.5 text-xs text-[var(--ag-text-secondary)]">
-          {activeMeta.summary}
-        </p>
 
-        <div className="mt-2.5 flex flex-col sm:flex-row gap-2">
+        <div className="mt-2 flex flex-col sm:flex-row gap-2">
           <input
             id="onboarding-agent-prompt"
             type="text"
             value={customPrompt}
             onChange={(e) => setCustomPrompt(e.target.value)}
             placeholder={activeMeta.defaultPrompt}
-            className="min-w-0 flex-1 rounded-md border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] px-3 py-2 text-sm text-[var(--ag-text-primary)] focus:border-[var(--ag-primary)] focus:outline-none"
+            className="min-w-0 flex-1 rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] px-3 py-2 text-sm text-[var(--ag-text-primary)] focus:border-[var(--ag-primary-border)] focus:outline-none"
           />
           <div className="flex gap-2">
             <button
               type="submit"
               disabled={isStreaming}
-              className="rounded-md bg-[var(--ag-primary)] px-4 py-2 text-sm font-medium text-[var(--ag-primary-fg,#ffffff)] hover:opacity-90 disabled:opacity-50 transition-opacity"
+              className="rounded-md bg-[var(--ag-primary)] px-4 py-2 text-sm font-medium text-[var(--ag-primary-fg)] hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
               {isStreaming ? 'Streaming...' : 'Stream Surface'}
             </button>
             <button
               type="button"
               onClick={handleManualValidateCheck}
-              className="rounded-md border border-[var(--ag-border-subtle,#d1d5db)] bg-[var(--ag-background-primary)] px-3 py-2 text-xs font-medium text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-secondary)]"
+              className="rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] px-3 py-2 text-xs font-medium text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-secondary)]"
             >
               Check FACE
             </button>
@@ -312,12 +320,6 @@ export function AgentSurfaceIsland({
       <div className="rounded-lg">
         <AgA2uiSurface ref={surfaceRef} surface={surface} />
       </div>
-
-      <WireInspectorDrawer
-        messages={wireFrames}
-        liveDataModel={liveSnapshot}
-        streamSource={streamSource}
-      />
     </div>
   );
 }
