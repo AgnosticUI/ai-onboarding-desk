@@ -219,7 +219,7 @@ export function OverflowSettingsMenu({
         aria-expanded={open}
         aria-label="Workspace settings: theme, 29 AgnosticUI skins, stream speed, A2UI wire inspector, and free-tier BYOK provider"
         title="Appearance & Studio Settings"
-        className="cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-secondary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ag-primary-border)] transition-colors"
+        className="cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-md border border-(--ag-border-subtle) bg-(--ag-background-primary) text-(--ag-text-primary) hover:bg-(--ag-background-secondary) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--ag-primary-border) transition-colors"
       >
         <span
           aria-hidden="true"
@@ -233,26 +233,26 @@ export function OverflowSettingsMenu({
         <div
           role="dialog"
           aria-label="Appearance and runtime settings"
-          className="absolute right-0 mt-2 w-80 sm:w-96 max-h-[82vh] overflow-y-auto rounded-lg border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] p-4 shadow-xl z-50 text-left"
+          className="absolute right-0 mt-2 w-80 sm:w-96 max-h-[82vh] overflow-y-auto rounded-lg border border-(--ag-border-subtle) bg-(--ag-background-primary) p-4 shadow-xl z-50 text-left"
         >
-          <div className="flex items-center justify-between border-b border-[var(--ag-border-subtle)] pb-2.5">
+          <div className="flex items-center justify-between border-b border-(--ag-border-subtle) pb-2.5">
             <div>
-              <h2 className="text-sm font-semibold text-[var(--ag-text-primary)]">
+              <h2 className="text-sm font-semibold text-(--ag-text-primary)">
                 Workspace Preferences
               </h2>
-              <p className="text-xs text-[var(--ag-text-muted)]">
+              <p className="text-xs text-(--ag-text-muted)">
                 Live CSS custom property re-skinning
               </p>
             </div>
             {isPending ? (
-              <span className="text-xs font-medium text-[var(--ag-primary-text)]">
+              <span className="text-xs font-medium text-(--ag-primary-text)">
                 Saving...
               </span>
             ) : null}
           </div>
 
           <div className="mt-3">
-            <span className="block text-xs font-medium uppercase tracking-wider text-[var(--ag-text-muted)] mb-1.5">
+            <span className="block text-xs font-medium uppercase tracking-wider text-(--ag-text-muted) mb-1.5">
               Color Mode
             </span>
             <div className="grid grid-cols-2 gap-2">
@@ -266,8 +266,8 @@ export function OverflowSettingsMenu({
                     aria-pressed={active}
                     className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium capitalize border transition-colors ${
                       active
-                        ? "border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]"
-                        : "border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] text-[var(--ag-text-secondary)] hover:text-[var(--ag-text-primary)]"
+                        ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
+                        : "border-(--ag-border-subtle) bg-(--ag-background-secondary) text-(--ag-text-secondary) hover:text-(--ag-text-primary)"
                     }`}
                   >
                     {mode}
@@ -278,18 +278,18 @@ export function OverflowSettingsMenu({
           </div>
           <div className="mt-4">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-medium uppercase tracking-wider text-[var(--ag-text-muted)]">
+              <span className="text-xs font-medium uppercase tracking-wider text-(--ag-text-muted)">
                 AgnosticUI Skins ({AGNOSTIC_SKINS.length})
               </span>
-              <span className="text-xs font-mono text-[var(--ag-primary-text)]">
+              <span className="text-xs font-mono text-(--ag-primary-text)">
                 {optimisticPrefs.skinId}
               </span>
             </div>
 
-            <div className="max-h-48 overflow-y-auto pr-1 space-y-3 border border-[var(--ag-border-subtle)] rounded-md p-2.5 bg-[var(--ag-background-secondary)]">
+            <div className="max-h-48 overflow-y-auto pr-1 space-y-3 border border-(--ag-border-subtle) rounded-md p-2.5 bg-(--ag-background-secondary)">
               {SKIN_GROUPS.map((group) => (
                 <div key={group}>
-                  <div className="text-[11px] font-semibold text-[var(--ag-text-muted)] mb-1">
+                  <div className="text-[11px] font-semibold text-(--ag-text-muted) mb-1">
                     {group}
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -304,8 +304,8 @@ export function OverflowSettingsMenu({
                             aria-pressed={selected}
                             className={`cursor-pointer flex items-center gap-2 rounded px-2 py-1 text-left text-xs transition-colors border ${
                               selected
-                                ? "border-[var(--ag-primary-border)] bg-[var(--ag-background-primary)] font-semibold text-[var(--ag-text-primary)]"
-                                : "border-transparent hover:bg-[var(--ag-background-primary)] text-[var(--ag-text-secondary)]"
+                                ? "border-(--ag-primary-border) bg-(--ag-background-primary) font-semibold text-(--ag-text-primary)"
+                                : "border-transparent hover:bg-(--ag-background-primary) text-(--ag-text-secondary)"
                             }`}
                           >
                             <span
@@ -324,13 +324,13 @@ export function OverflowSettingsMenu({
             </div>
           </div>
 
-          <div className="mt-4 border-t border-[var(--ag-border-subtle)] pt-3">
+          <div className="mt-4 border-t border-(--ag-border-subtle) pt-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <span className="block text-xs font-medium uppercase tracking-wider text-[var(--ag-text-muted)]">
+                <span className="block text-xs font-medium uppercase tracking-wider text-(--ag-text-muted)">
                   Demo Stream Speed
                 </span>
-                <p className="text-[11px] text-[var(--ag-text-muted)]">
+                <p className="text-[11px] text-(--ag-text-muted)">
                   Throttle SSE frames to 50% to observe progressive A2UI
                   rendering
                 </p>
@@ -342,8 +342,8 @@ export function OverflowSettingsMenu({
                 onClick={handleToggleSlowStream}
                 className={`cursor-pointer shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                   slowStream
-                    ? "border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]"
-                    : "border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] text-[var(--ag-text-secondary)]"
+                    ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
+                    : "border-(--ag-border-subtle) bg-(--ag-background-secondary) text-(--ag-text-secondary)"
                 }`}
               >
                 {slowStream ? "50% Speed · On" : "100% Speed"}
@@ -353,17 +353,17 @@ export function OverflowSettingsMenu({
 
           <form
             onSubmit={handleSaveByok}
-            className="mt-4 border-t border-[var(--ag-border-subtle)] pt-3 space-y-2"
+            className="mt-4 border-t border-(--ag-border-subtle) pt-3 space-y-2"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-[var(--ag-text-muted)]">
+              <span className="text-xs font-medium uppercase tracking-wider text-(--ag-text-muted)">
                 Free-Tier BYOK Provider
               </span>
               <a
                 href={activeProviderMeta.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[11px] font-medium text-[var(--ag-primary-text)] hover:underline"
+                className="text-[11px] font-medium text-(--ag-primary-text) hover:underline"
               >
                 Get free {activeProviderMeta.label} key &rarr;
               </a>
@@ -380,8 +380,8 @@ export function OverflowSettingsMenu({
                 onClick={() => handleProviderSelect("google")}
                 className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
                   byokProvider === "google"
-                    ? "border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]"
-                    : "border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] text-[var(--ag-text-secondary)]"
+                    ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
+                    : "border-(--ag-border-subtle) bg-(--ag-background-secondary) text-(--ag-text-secondary)"
                 }`}
               >
                 Google Gemini · Free Tier
@@ -392,8 +392,8 @@ export function OverflowSettingsMenu({
                 onClick={() => handleProviderSelect("groq")}
                 className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
                   byokProvider === "groq"
-                    ? "border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]"
-                    : "border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] text-[var(--ag-text-secondary)]"
+                    ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
+                    : "border-(--ag-border-subtle) bg-(--ag-background-secondary) text-(--ag-text-secondary)"
                 }`}
               >
                 Groq · Free Tier
@@ -411,31 +411,31 @@ export function OverflowSettingsMenu({
                 onChange={(e) => setByokKey(e.target.value)}
                 placeholder={activeProviderMeta.placeholder}
                 autoComplete="off"
-                className="min-w-0 flex-1 rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] px-2.5 py-1.5 text-xs text-[var(--ag-text-primary)] focus:border-[var(--ag-primary-border)] focus:outline-none"
+                className="min-w-0 flex-1 rounded-md border border-(--ag-border-subtle) bg-(--ag-background-primary) px-2.5 py-1.5 text-xs text-(--ag-text-primary) focus:border-(--ag-primary-border) focus:outline-none"
               />
               <button
                 type="submit"
-                className="cursor-pointer rounded-md bg-[var(--ag-primary)] px-2.5 py-1.5 text-xs font-medium text-[var(--ag-primary-fg)] hover:opacity-90"
+                className="cursor-pointer rounded-md bg-(--ag-primary) px-2.5 py-1.5 text-xs font-medium text-(--ag-primary-fg) hover:opacity-90"
               >
                 {byokSaved ? "Saved" : "Apply"}
               </button>
             </div>
-            <p className="text-[11px] text-[var(--ag-text-muted)]">
+            <p className="text-[11px] text-(--ag-text-muted)">
               Stored in browser sessionStorage only. Clear &amp; click Apply for
               zero-config built-in mode.
             </p>
           </form>
 
-          <div className="mt-4 border-t border-[var(--ag-border-subtle)] pt-3">
+          <div className="mt-4 border-t border-(--ag-border-subtle) pt-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-[var(--ag-text-muted)]">
+              <span className="text-xs font-medium uppercase tracking-wider text-(--ag-text-muted)">
                 A2UI Wire Protocol
               </span>
               <button
                 type="button"
                 onClick={() => setShowWireInspector((prev) => !prev)}
                 aria-expanded={showWireInspector}
-                className="cursor-pointer rounded border border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] px-2 py-1 text-xs font-medium text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-primary)]"
+                className="cursor-pointer rounded border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-2 py-1 text-xs font-medium text-(--ag-text-primary) hover:bg-(--ag-background-primary)"
               >
                 {showWireInspector
                   ? "Hide Inspector"
@@ -452,8 +452,8 @@ export function OverflowSettingsMenu({
                     aria-pressed={wireTab === "wire"}
                     className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium border ${
                       wireTab === "wire"
-                        ? "border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]"
-                        : "border-[var(--ag-border-subtle)] text-[var(--ag-text-secondary)]"
+                        ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
+                        : "border-(--ag-border-subtle) text-(--ag-text-secondary)"
                     }`}
                   >
                     Wire ({wireSnapshot.messages.length})
@@ -464,13 +464,13 @@ export function OverflowSettingsMenu({
                     aria-pressed={wireTab === "data"}
                     className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium border ${
                       wireTab === "data"
-                        ? "border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-primary-text)]"
-                        : "border-[var(--ag-border-subtle)] text-[var(--ag-text-secondary)]"
+                        ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
+                        : "border-(--ag-border-subtle) text-(--ag-text-secondary)"
                     }`}
                   >
                     Data Model
                   </button>
-                  <span className="ml-auto rounded border border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ag-primary-text)]">
+                  <span className="ml-auto rounded border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-1.5 py-0.5 font-mono text-[10px] text-(--ag-primary-text)">
                     {activeMeta
                       ? `${activeMeta.actualSource} · ${activeMeta.model}`
                       : wireSnapshot.streamSource}
@@ -478,7 +478,7 @@ export function OverflowSettingsMenu({
                 </div>
 
                 {activeMeta ? (
-                  <div className="rounded border border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] px-2 py-1 font-mono text-[10px] text-[var(--ag-text-secondary)] flex flex-wrap items-center justify-between gap-1">
+                  <div className="rounded border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-2 py-1 font-mono text-[10px] text-(--ag-text-secondary) flex flex-wrap items-center justify-between gap-1">
                     <span>persona: {activeMeta.resolvedPersonaId}</span>
                     <span>latency: {activeMeta.latencyMs}ms</span>
                     {activeMeta.tokenUsage ? (
@@ -495,7 +495,7 @@ export function OverflowSettingsMenu({
                   </div>
                 ) : null}
 
-                <pre className="max-h-48 overflow-auto rounded border border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] p-2 text-[11px] font-mono text-[var(--ag-text-primary)]">
+                <pre className="max-h-48 overflow-auto rounded border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2 text-[11px] font-mono text-(--ag-text-primary)">
                   {JSON.stringify(
                     wireTab === "wire"
                       ? wireSnapshot.messages
