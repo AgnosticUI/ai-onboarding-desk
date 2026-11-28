@@ -136,8 +136,8 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
 - [x] **Task 2.3:** Refactor `app/api/agent/route.ts` to support `x-ai-provider` (`google` | `groq`) + `x-ai-api-key`, structured Zod output streaming via Vercel AI SDK `streamText` + `Output.object`, intent-resolved persona routing, and explicit `ag:meta` telemetry/fallback frames + update `__tests__/agent-route.test.ts`.
 - [x] **Task 2.4:** Update `lib/sse-client.ts` to extract `ag:meta` frames alongside A2UI wire messages + update `__tests__/sse-client.test.ts`.
 
-### Phase 3: Adaptive Surface UX, Sample Autofill, & Inline Wire Inspector
-- [ ] **Task 3.1:** Upgrade `components/client/AgentSurfaceIsland.tsx` with `AbortController` stream cancellation, auto-persona tab synchronization on prompt intent match, one-click scenario preset chips, **Fill Sample** button, and native `setCustomValidity()` regex validation for Contractor EIN/SSN (`ag-input[name="taxId"]`).
+### Phase 3: High-Impact Prompt UX, Sample Auto-Fill & Provider Telemetry UI
+- [x] **Task 3.1:** Upgrade `components/client/OverflowSettingsMenu.tsx` to replace OpenAI key input with a **Provider Selector** (`Google Gemini · Free Tier` vs `Groq · Free Tier`) + API key input (`AIza...` / `gsk_...`), direct links to Google AI Studio and Groq Console, and active provider/fallback badge inside the Wire Inspector.
 - [ ] **Task 3.2:** Upgrade `components/client/WireInspectorDrawer.tsx` with 3 tabs (**Wire Messages**, **Live `@path` Data Model**, **Telemetry & Governance** including fallback alerts) and mount it directly inside `AgentSurfaceIsland.tsx`.
 
 ### Phase 4: AgnosticUI Component Dogfooding, Dark Mode Parity, & Motion Polish
