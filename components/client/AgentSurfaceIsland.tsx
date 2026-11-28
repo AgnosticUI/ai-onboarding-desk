@@ -1,24 +1,31 @@
-'use client';
+"use client";
 
 import {
   AgA2uiSurface,
   ensureAgnosticUICatalog,
   useA2uiSurface,
   type A2uiWireMessage,
-} from '@agnosticui/a2ui-react';
-import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+} from "@agnosticui/a2ui-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import type { AgentStreamMeta } from "@/app/api/agent/route";
 import {
+  BYOK_PROVIDER_SESSION_STORAGE_KEY,
   BYOK_SESSION_STORAGE_KEY,
   THROTTLE_SESSION_STORAGE_KEY,
-} from '@/components/client/OverflowSettingsMenu';
-import { parseSseChunkBuffer } from '@/lib/sse-client';
+} from "@/components/client/OverflowSettingsMenu";
+import { A2UI_PROTOCOL_VERSION } from "@/lib/compiler";
+import { parseSseChunkBuffer } from "@/lib/sse-client";
 import {
   PERSONA_LIST,
   PERSONA_METADATA,
+  SCENARIO_PRESETS,
+  buildSampleDataModel,
+  detectPersonaFromPrompt,
   type OnboardingPersonaId,
+  type ScenarioPreset,
   type ValidationIssue,
-} from '@/lib/validation';
+} from "@/lib/validation";
 
 export interface SurfaceSubmissionOutcome {
   ok: boolean;
@@ -32,7 +39,7 @@ interface AgentSurfaceIslandProps {
   initialMessages?: A2uiWireMessage[];
   onSubmitSurface?: (
     personaId: OnboardingPersonaId,
-    dataModel: Record<string, unknown>
+    dataModel: Record<string, unknown>,
   ) => Promise<SurfaceSubmissionOutcome>;
 }
 
@@ -42,26 +49,72 @@ function pauseMs(ms: number): Promise<void> {
   });
 }
 
+function toSurfaceId(personaId: OnboardingPersonaId): string {
+  return `onboarding_${personaId.replace(/[^A-Za-z0-9_]/g, "_")}_surface`;
+}
+
+function formatStreamSourceBadge(
+  streamSource: string,
+  meta: AgentStreamMeta | null,
+): { label: string; isFallback: boolean } {
+  if (!meta) {
+    return {
+      label:
+        streamSource === "initial-ssr"
+          ? "Built-in Compiler · Instant"
+          : streamSource,
+      isFallback: false,
+    };
+  }
+
+  switch (meta.actualSource) {
+    case "byok-google":
+      return {
+        label: `Google Gemini · Free Tier (${meta.model})`,
+        isFallback: false,
+      };
+    case "byok-groq":
+      return {
+        label: `Groq · Free Tier (${meta.model})`,
+        isFallback: false,
+      };
+    case "byok-fallback":
+      return {
+        label: `Built-in Fallback · ${meta.fallbackReason ?? "provider_error"}`,
+        isFallback: true,
+      };
+    case "built-in":
+    default:
+      return {
+        label: "Built-in Compiler · Instant",
+        isFallback: false,
+      };
+  }
+}
+
 export function AgentSurfaceIsland({
-  initialPersonaId = 'fte',
+  initialPersonaId = "fte",
   initialMessages = [],
   onSubmitSurface,
 }: AgentSurfaceIslandProps) {
   const [selectedPersona, setSelectedPersona] =
     useState<OnboardingPersonaId>(initialPersonaId);
-  const [customPrompt, setCustomPrompt] = useState<string>('');
+  const [customPrompt, setCustomPrompt] = useState<string>("");
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const [streamError, setStreamError] = useState<string | null>(null);
-  const [wireFrames, setWireFrames] = useState<A2uiWireMessage[]>(initialMessages);
-  const [streamSource, setStreamSource] = useState<
-    'built-in' | 'byok-openai' | 'initial-ssr'
-  >('initial-ssr');
+  const [wireFrames, setWireFrames] =
+    useState<A2uiWireMessage[]>(initialMessages);
+  const [streamSource, setStreamSource] = useState<string>("initial-ssr");
+  const [streamMeta, setStreamMeta] = useState<AgentStreamMeta | null>(null);
   const [submissionOutcome, setSubmissionOutcome] =
     useState<SurfaceSubmissionOutcome | null>(null);
   const [liveSnapshot, setLiveSnapshot] = useState<unknown>({});
   const isSubmittingRef = useRef<boolean>(false);
-  const lastSubmittedRef = useRef<{ signature: string; requestId?: string } | null>(null);
-  const surfaceId = `onboarding_${selectedPersona.replace(/[^A-Za-z0-9_]/g, '_')}_surface`;
+  const lastSubmittedRef = useRef<{
+    signature: string;
+    requestId?: string;
+  } | null>(null);
+  const surfaceId = toSurfaceId(selectedPersona);
 
   const {
     surface,
@@ -80,14 +133,15 @@ export function AgentSurfaceIsland({
       if (!valid) {
         setSubmissionOutcome({
           ok: false,
-          message: 'Please complete all highlighted required fields before submitting.',
+          message:
+            "Please complete all highlighted required fields before submitting.",
         });
         return;
       }
 
       const rawModel = getDataModel();
       const dataModel =
-        typeof rawModel === 'object' && rawModel !== null
+        typeof rawModel === "object" && rawModel !== null
           ? (rawModel as Record<string, unknown>)
           : {};
       setLiveSnapshot(dataModel);
@@ -98,7 +152,7 @@ export function AgentSurfaceIsland({
           ok: false,
           requestId: lastSubmittedRef.current.requestId,
           message:
-            'This exact form was already submitted. Modify a field or switch personas to submit another request.',
+            "This exact form was already submitted. Modify a field or switch personas to submit another request.",
         });
         return;
       }
@@ -108,7 +162,10 @@ export function AgentSurfaceIsland({
         try {
           const outcome = await onSubmitSurface(selectedPersona, dataModel);
           if (outcome.ok) {
-            lastSubmittedRef.current = { signature, requestId: outcome.requestId };
+            lastSubmittedRef.current = {
+              signature,
+              requestId: outcome.requestId,
+            };
           }
           setSubmissionOutcome(outcome);
         } finally {
@@ -127,7 +184,7 @@ export function AgentSurfaceIsland({
   const seededRef = useRef(false);
   useEffect(() => {
     ensureAgnosticUICatalog();
-    if (!seededRef.current && initialMessages.length > 0) {
+    if (!seededRef.current && initialMessages.length !== 0) {
       seededRef.current = true;
       processMessages(initialMessages);
     }
@@ -135,38 +192,55 @@ export function AgentSurfaceIsland({
   }, []);
 
   async function streamPersonaSurface(
-    targetPersona: OnboardingPersonaId,
-    promptText: string
+    requestedPersona: OnboardingPersonaId,
+    promptText: string,
   ) {
+    const trimmedPrompt = promptText.trim();
+    const predictedPersona = trimmedPrompt
+      ? detectPersonaFromPrompt(trimmedPrompt, requestedPersona)
+      : requestedPersona;
+
+    if (predictedPersona !== selectedPersona) {
+      setSelectedPersona(predictedPersona);
+    }
+
     setIsStreaming(true);
     setStreamError(null);
     setSubmissionOutcome(null);
     lastSubmittedRef.current = null;
     resetSurface();
 
-    let byokKey = '';
+    let byokKey = "";
+    let byokProvider = "google";
     let throttle50 = false;
     try {
-      byokKey = window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY)?.trim() ?? '';
-      throttle50 = window.sessionStorage.getItem(THROTTLE_SESSION_STORAGE_KEY) === '1';
+      byokKey =
+        window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY)?.trim() ?? "";
+      byokProvider =
+        window.sessionStorage
+          .getItem(BYOK_PROVIDER_SESSION_STORAGE_KEY)
+          ?.trim() || "google";
+      throttle50 =
+        window.sessionStorage.getItem(THROTTLE_SESSION_STORAGE_KEY) === "1";
     } catch {
       // Ignore restricted storage contexts
     }
 
     try {
       const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       };
       if (byokKey) {
-        headers['x-openai-api-key'] = byokKey;
+        headers["x-ai-api-key"] = byokKey;
+        headers["x-ai-provider"] = byokProvider;
       }
 
-      const response = await fetch('/api/agent', {
-        method: 'POST',
+      const response = await fetch("/api/agent", {
+        method: "POST",
         headers,
         body: JSON.stringify({
-          personaId: targetPersona,
-          prompt: promptText.trim() || undefined,
+          personaId: predictedPersona,
+          prompt: trimmedPrompt || undefined,
         }),
       });
 
@@ -174,12 +248,13 @@ export function AgentSurfaceIsland({
         throw new Error(`Agent stream failed with HTTP ${response.status}`);
       }
 
-      setStreamSource(byokKey ? 'byok-openai' : 'built-in');
+      setStreamSource(byokKey ? `byok-${byokProvider}` : "built-in");
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
-      let remainder = '';
+      let remainder = "";
       const accumulated: A2uiWireMessage[] = [];
+      let latestMeta: AgentStreamMeta | null = null;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -187,11 +262,20 @@ export function AgentSurfaceIsland({
 
         const parsed = parseSseChunkBuffer(
           remainder,
-          decoder.decode(value, { stream: true })
+          decoder.decode(value, { stream: true }),
         );
         remainder = parsed.remainder;
 
-        if (parsed.messages.length > 0) {
+        if (parsed.meta) {
+          latestMeta = parsed.meta;
+          setStreamMeta(parsed.meta);
+          setStreamSource(parsed.meta.actualSource);
+          if (parsed.meta.resolvedPersonaId !== predictedPersona) {
+            setSelectedPersona(parsed.meta.resolvedPersonaId);
+          }
+        }
+
+        if (parsed.messages.length !== 0) {
           if (throttle50) {
             await pauseMs(350);
           }
@@ -203,36 +287,78 @@ export function AgentSurfaceIsland({
         if (parsed.done) break;
       }
 
+      if (!latestMeta) {
+        setStreamMeta(null);
+      }
+
       setLiveSnapshot(getDataModel());
     } catch (error) {
       setStreamError(
-        error instanceof Error ? error.message : 'Unable to stream A2UI surface.'
+        error instanceof Error
+          ? error.message
+          : "Unable to stream A2UI surface.",
       );
     } finally {
       setIsStreaming(false);
     }
   }
+
   useEffect(() => {
     window.dispatchEvent(
-      new CustomEvent('ag:a2ui-wire-snapshot', {
+      new CustomEvent("ag:a2ui-wire-snapshot", {
         detail: {
           messages: wireFrames,
           liveDataModel: liveSnapshot,
           streamSource,
+          meta: streamMeta,
         },
-      })
+      }),
     );
-  }, [wireFrames, liveSnapshot, streamSource]);
+  }, [wireFrames, liveSnapshot, streamSource, streamMeta]);
 
   function handleSelectPersona(nextPersona: OnboardingPersonaId) {
     setSelectedPersona(nextPersona);
-    setCustomPrompt('');
-    void streamPersonaSurface(nextPersona, '');
+    setCustomPrompt("");
+    void streamPersonaSurface(nextPersona, "");
+  }
+
+  function handleSelectPreset(preset: ScenarioPreset) {
+    setSelectedPersona(preset.personaId);
+    setCustomPrompt(preset.prompt);
+    void streamPersonaSurface(preset.personaId, preset.prompt);
   }
 
   function handlePromptSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void streamPersonaSurface(selectedPersona, customPrompt);
+  }
+
+  function handleFillValidSample() {
+    const sampleData = buildSampleDataModel(selectedPersona);
+    const activeSurfaceId =
+      (
+        wireFrames.find(
+          (msg) =>
+            "createSurface" in msg && Boolean(msg.createSurface?.surfaceId),
+        ) as { createSurface?: { surfaceId?: string } } | undefined
+      )?.createSurface?.surfaceId ?? surfaceId;
+
+    const patchMessage: A2uiWireMessage = {
+      version: A2UI_PROTOCOL_VERSION,
+      updateDataModel: {
+        surfaceId: activeSurfaceId,
+        path: "/",
+        value: sampleData,
+      },
+    } as unknown as A2uiWireMessage;
+
+    processMessages([patchMessage]);
+    setWireFrames((prev) => [...prev, patchMessage]);
+    setLiveSnapshot(sampleData);
+    setSubmissionOutcome({
+      ok: true,
+      message: `Populated valid ${PERSONA_METADATA[selectedPersona].shortLabel} sample values. Ready to submit or run FACE check.`,
+    });
   }
 
   function handleManualValidateCheck() {
@@ -241,17 +367,18 @@ export function AgentSurfaceIsland({
     if (valid) {
       setSubmissionOutcome({
         ok: true,
-        message: 'Native ElementInternals FACE check passed on all fields.',
+        message: "Native ElementInternals FACE check passed on all fields.",
       });
     } else {
       setSubmissionOutcome({
         ok: false,
-        message: 'FACE validation flagged incomplete or invalid fields above.',
+        message: "FACE validation flagged incomplete or invalid fields above.",
       });
     }
   }
 
   const activeMeta = PERSONA_METADATA[selectedPersona];
+  const sourceBadge = formatStreamSourceBadge(streamSource, streamMeta);
 
   return (
     <div className="space-y-4">
@@ -271,14 +398,14 @@ export function AgentSurfaceIsland({
               disabled={isStreaming}
               className={`cursor-pointer rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed ${
                 active
-                  ? 'border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] text-[var(--ag-text-primary)] shadow-xs'
-                  : 'border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] text-[var(--ag-text-secondary)] hover:bg-[var(--ag-background-secondary)]'
+                  ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-text-primary) shadow-xs"
+                  : "border-(--ag-border-subtle) bg-(--ag-background-primary) text-(--ag-text-secondary) hover:bg-(--ag-background-secondary)"
               }`}
             >
-              <div className="text-xs font-semibold text-[var(--ag-primary-text)]">
+              <div className="text-xs font-semibold text-(--ag-primary-text)">
                 {persona.shortLabel}
               </div>
-              <div className="mt-0.5 text-sm font-medium text-[var(--ag-text-primary)] truncate">
+              <div className="mt-0.5 text-sm font-medium text-(--ag-text-primary) truncate">
                 {persona.label}
               </div>
             </button>
@@ -286,43 +413,102 @@ export function AgentSurfaceIsland({
         })}
       </div>
 
+      <div className="space-y-1.5">
+        <span className="block text-[11px] font-semibold uppercase tracking-wider text-(--ag-text-muted)">
+          One-Click Scenario Presets
+        </span>
+        <div
+          role="group"
+          aria-label="One-click onboarding scenario presets"
+          className="flex flex-wrap gap-1.5"
+        >
+          {SCENARIO_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              disabled={isStreaming}
+              onClick={() => handleSelectPreset(preset)}
+              className="cursor-pointer rounded-full border border-(--ag-border-subtle) bg-(--ag-background-primary) px-3 py-1 text-xs font-medium text-(--ag-text-primary) hover:border-(--ag-primary-border) hover:bg-(--ag-primary-background) disabled:opacity-50 transition-colors"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <form
         onSubmit={handlePromptSubmit}
-        className="rounded-lg border border-[var(--ag-border-subtle)] bg-[var(--ag-background-secondary)] p-3.5"
+        className="rounded-lg border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 space-y-2.5"
       >
-        <label
-          htmlFor="onboarding-agent-prompt"
-          className="block text-xs font-semibold uppercase tracking-wider text-[var(--ag-text-muted)]"
-        >
-          Tailor Generative Surface ({activeMeta.shortLabel})
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label
+            htmlFor="onboarding-agent-prompt"
+            className="block text-xs font-semibold uppercase tracking-wider text-(--ag-text-muted)"
+          >
+            Tailor Generative Surface ({activeMeta.shortLabel})
+          </label>
 
-        <div className="mt-2 flex flex-col sm:flex-row gap-2">
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${
+              sourceBadge.isFallback
+                ? "border-amber-300 bg-amber-50 text-amber-900"
+                : "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
+            }`}
+          >
+            {sourceBadge.label}
+          </span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2">
           <input
             id="onboarding-agent-prompt"
             type="text"
             value={customPrompt}
             onChange={(e) => setCustomPrompt(e.target.value)}
             placeholder={activeMeta.defaultPrompt}
-            className="min-w-0 flex-1 rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] px-3 py-2 text-sm text-[var(--ag-text-primary)] focus:border-[var(--ag-primary-border)] focus:outline-none"
+            className="min-w-0 flex-1 rounded-md border border-(--ag-border-subtle) bg-(--ag-background-primary) px-3 py-2 text-sm text-(--ag-text-primary) focus:border-(--ag-primary-border) focus:outline-none"
           />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="submit"
               disabled={isStreaming}
-              className="cursor-pointer rounded-md bg-[var(--ag-primary)] px-4 py-2 text-sm font-medium text-[var(--ag-primary-fg)] hover:opacity-90 disabled:opacity-50 transition-opacity"
+              className="cursor-pointer rounded-md bg-(--ag-primary) px-4 py-2 text-sm font-medium text-(--ag-primary-fg) hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
-              {isStreaming ? 'Streaming...' : 'Stream Surface'}
+              {isStreaming ? "Streaming..." : "Stream Surface"}
+            </button>
+            <button
+              type="button"
+              disabled={isStreaming}
+              onClick={handleFillValidSample}
+              className="cursor-pointer rounded-md border border-(--ag-border-subtle) bg-(--ag-background-primary) px-3 py-2 text-xs font-medium text-(--ag-text-primary) hover:bg-(--ag-background-secondary) disabled:opacity-50"
+            >
+              Fill Valid Sample
             </button>
             <button
               type="button"
               onClick={handleManualValidateCheck}
-              className="cursor-pointer rounded-md border border-[var(--ag-border-subtle)] bg-[var(--ag-background-primary)] px-3 py-2 text-xs font-medium text-[var(--ag-text-primary)] hover:bg-[var(--ag-background-secondary)]"
+              className="cursor-pointer rounded-md border border-(--ag-border-subtle) bg-(--ag-background-primary) px-3 py-2 text-xs font-medium text-(--ag-text-primary) hover:bg-(--ag-background-secondary)"
             >
               Check FACE
             </button>
           </div>
         </div>
+
+        {streamMeta ? (
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-(--ag-text-muted)">
+            <span>
+              Routed persona:{" "}
+              {PERSONA_METADATA[streamMeta.resolvedPersonaId].shortLabel}
+            </span>
+            <span>Latency: {streamMeta.latencyMs}ms</span>
+            {streamMeta.tokenUsage ? (
+              <span>
+                Tokens: {streamMeta.tokenUsage.promptTokens} in /{" "}
+                {streamMeta.tokenUsage.completionTokens} out
+              </span>
+            ) : null}
+          </div>
+        ) : null}
       </form>
 
       {streamError ? (
@@ -339,8 +525,8 @@ export function AgentSurfaceIsland({
           role="status"
           className={`rounded-md border px-4 py-3 text-sm ${
             submissionOutcome.ok
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
-              : 'border-amber-300 bg-amber-50 text-amber-950'
+              ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+              : "border-amber-300 bg-amber-50 text-amber-950"
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -350,15 +536,17 @@ export function AgentSurfaceIsland({
                 href={`/requests/${submissionOutcome.requestId}`}
                 className="inline-flex items-center rounded bg-emerald-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-900 transition-colors"
               >
-                Open Audit Record →
+                Open Audit Record &rarr;
               </Link>
             ) : null}
           </div>
-          {submissionOutcome.issues && submissionOutcome.issues.length > 0 ? (
+          {submissionOutcome.issues && submissionOutcome.issues.length !== 0 ? (
             <ul className="mt-1.5 list-disc pl-5 text-xs space-y-0.5">
               {submissionOutcome.issues.map((issue) => (
                 <li key={`${issue.field}-${issue.message}`}>
-                  <span className="font-mono font-semibold">{issue.field}:</span>{' '}
+                  <span className="font-mono font-semibold">
+                    {issue.field}:
+                  </span>{" "}
                   {issue.message}
                 </li>
               ))}
