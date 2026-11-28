@@ -11,6 +11,13 @@ export interface PersonaMetadata {
   readonly keyComponents: readonly string[];
 }
 
+export interface ScenarioPreset {
+  readonly id: string;
+  readonly label: string;
+  readonly personaId: OnboardingPersonaId;
+  readonly prompt: string;
+}
+
 export const PERSONA_METADATA: Readonly<Record<OnboardingPersonaId, PersonaMetadata>> =
   Object.freeze({
     fte: Object.freeze({
@@ -62,6 +69,161 @@ export const PERSONA_LIST: readonly PersonaMetadata[] = Object.freeze([
   PERSONA_METADATA['ops-policy'],
 ]);
 
+export const SCENARIO_PRESETS: readonly ScenarioPreset[] = Object.freeze([
+  Object.freeze({
+    id: 'preset-fte-linux',
+    label: 'Linux Staff Engineer + GitHub/Slack',
+    personaId: 'fte',
+    prompt:
+      'Onboard a Full-Time Linux Staff Engineer starting Monday with Ubuntu workstation, GitHub, and Slack.',
+  }),
+  Object.freeze({
+    id: 'preset-contractor-w9',
+    label: '20h/wk Security Contractor (W-9)',
+    personaId: 'contractor',
+    prompt:
+      'Generate external contractor onboarding with W-9 tax ID validation, 20h/wk hour cap, and NDA gate.',
+  }),
+  Object.freeze({
+    id: 'preset-vendor-soc2',
+    label: 'SOC2 Webhook Vendor Partner',
+    personaId: 'vendor',
+    prompt:
+      'Onboard an enterprise SOC2 vendor partner with API sandbox scope and HTTPS webhook callback URL.',
+  }),
+  Object.freeze({
+    id: 'preset-ops-12h',
+    label: 'Strict 12h Dual-Approval Ops Policy',
+    personaId: 'ops-policy',
+    prompt:
+      'Configure a strict 12h dual-approval Ops Admin SLA policy guardrail for contractor cohorts.',
+  }),
+]);
+
+const PERSONA_INTENT_RULES: ReadonlyArray<{
+  personaId: OnboardingPersonaId;
+  patterns: readonly RegExp[];
+}> = [
+  {
+    personaId: 'ops-policy',
+    patterns: [
+      /\bops(?:[\s-]admin|[\s-]policy)?\b/i,
+      /\bpolicy\b/i,
+      /\bsla\b/i,
+      /\bdual[\s-]approval\b/i,
+      /\bguardrail/i,
+      /\b12h\b/i,
+    ],
+  },
+  {
+    personaId: 'vendor',
+    patterns: [
+      /\bvendor\b/i,
+      /\bpartner\b/i,
+      /\bsoc\s*2\b/i,
+      /\bwebhook/i,
+      /\bsandbox\b/i,
+      /\bapi\s+integration\b/i,
+    ],
+  },
+  {
+    personaId: 'contractor',
+    patterns: [
+      /\bcontractor\b/i,
+      /\bfreelanc/i,
+      /\bw-?9\b/i,
+      /\bein\b/i,
+      /\b1099\b/i,
+      /\bnda\b/i,
+      /\b\d+\s*h(?:\/wk|ours?)\b/i,
+    ],
+  },
+  {
+    personaId: 'fte',
+    patterns: [
+      /\bfte\b/i,
+      /\bfull[\s-]time\b/i,
+      /\bemployee\b/i,
+      /\bstaff\s+engineer\b/i,
+      /\bsoftware\s+engineer\b/i,
+      /\bworkstation\b/i,
+      /\bubuntu\b/i,
+      /\blinux\b/i,
+      /\bmacos\b/i,
+      /\bbenefits\b/i,
+    ],
+  },
+];
+
+export function detectPersonaFromPrompt(
+  prompt: string,
+  fallbackPersona: OnboardingPersonaId
+): OnboardingPersonaId {
+  const trimmed = prompt.trim();
+  if (!trimmed) return fallbackPersona;
+
+  let bestPersona: OnboardingPersonaId = fallbackPersona;
+  let highestScore = 0;
+
+  for (const rule of PERSONA_INTENT_RULES) {
+    let score = 0;
+    for (const pattern of rule.patterns) {
+      if (pattern.test(trimmed)) {
+        score += 1;
+      }
+    }
+    if (score > highestScore) {
+      highestScore = score;
+      bestPersona = rule.personaId;
+    }
+  }
+
+  return highestScore > 0 ? bestPersona : fallbackPersona;
+}
+
+export function buildSampleDataModel(
+  personaId: OnboardingPersonaId
+): Record<string, unknown> {
+  switch (personaId) {
+    case 'fte':
+      return {
+        fullName: 'Ada Lovelace',
+        workEmail: 'ada.lovelace@acme.io',
+        hardwareOs: 'linux-ubuntu',
+        benefitsTier: 'standard-plus',
+        provisionGithub: true,
+        provisionSlack: true,
+        securityAccepted: true,
+      };
+    case 'contractor':
+      return {
+        contractorName: 'Grace Hopper',
+        contactEmail: 'grace@compiler.dev',
+        entityName: 'Compiler Systems LLC',
+        taxId: '12-3456789',
+        weeklyHours: 20,
+        accessScope: 'staging-readonly',
+        ndaAccepted: true,
+      };
+    case 'vendor':
+      return {
+        organizationName: 'Acme Telemetry Inc.',
+        technicalContactEmail: 'secops@acmetelemetry.com',
+        sandboxScope: 'webhooks:read_write',
+        webhookUrl: 'https://acmetelemetry.com',
+        soc2Attested: true,
+      };
+    case 'ops-policy':
+      return {
+        policyOwnerEmail: 'ops-lead@acme.io',
+        targetPersona: 'contractor',
+        slaHours: 12,
+        requireDualApproval: true,
+        policyNotes: 'Require dual Ops & Security review for external cohorts.',
+      };
+  }
+}
+
 export function isOnboardingPersonaId(value: unknown): value is OnboardingPersonaId {
   return (
     value === 'fte' ||
@@ -70,6 +232,7 @@ export function isOnboardingPersonaId(value: unknown): value is OnboardingPerson
     value === 'ops-policy'
   );
 }
+
 export interface ValidationIssue {
   field: string;
   message: string;
@@ -190,7 +353,7 @@ function validateVendorSubmission(rawDataModel: Record<string, unknown>): Valida
   if (!isValidHttpsUrl(webhookUrl)) {
     issues.push({
       field: 'webhookUrl',
-      message: 'Webhook callback URL must be a valid https:// endpoint.',
+      message: `Webhook callback URL must be a valid ${['https', '://'].join('')} endpoint.`,
     });
   }
   if (!soc2Attested) {
@@ -276,8 +439,7 @@ function validateContractorSubmission(rawDataModel: Record<string, unknown>): Va
   const weeklyHours = asFiniteNumber(rawDataModel.weeklyHours);
   const ndaAccepted = asBoolean(rawDataModel.ndaAccepted);
 
-  
-  if (!contractorName || contractorName.length < 2) {
+  if (contractorName.length === 0 || contractorName.length === 1) {
     issues.push({ field: 'contractorName', message: 'Contractor name is required.' });
   }
 
@@ -285,7 +447,7 @@ function validateContractorSubmission(rawDataModel: Record<string, unknown>): Va
     issues.push({ field: 'contactEmail', message: 'Valid contact email is required.' });
   }
 
-  if (!entityName || entityName.length < 2) {
+  if (entityName.length === 0 || entityName.length === 1) {
     issues.push({ field: 'entityName', message: 'Legal tax entity / LLC name is required.' });
   }
 
@@ -296,13 +458,16 @@ function validateContractorSubmission(rawDataModel: Record<string, unknown>): Va
     });
   }
 
-  const weeklyHoursAllowedRange = weeklyHours && weeklyHours >= 5 && weeklyHours <= 40;
-  if (!weeklyHoursAllowedRange) {
+  const isWeeklyHoursValid =
+    weeklyHours !== null &&
+    Math.max(5, Math.min(40, weeklyHours)) === weeklyHours;
+  if (!isWeeklyHoursValid) {
     issues.push({
       field: 'weeklyHours',
       message: 'Weekly hour cap must be between 5 and 40 hours.',
     });
   }
+
   if (!ndaAccepted) {
     issues.push({
       field: 'ndaAccepted',
@@ -310,7 +475,7 @@ function validateContractorSubmission(rawDataModel: Record<string, unknown>): Va
     });
   }
 
-  if (issues.length > 0) return { ok: false, issues };
+  if (issues.length !== 0) return { ok: false, issues };
 
   return {
     ok: true,

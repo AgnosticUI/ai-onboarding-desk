@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   PERSONA_LIST,
+  SCENARIO_PRESETS,
+  buildSampleDataModel,
+  detectPersonaFromPrompt,
   isOnboardingPersonaId,
   validatePersonaSubmission,
 } from '@/lib/validation';
@@ -17,6 +20,46 @@ describe('lib/validation', () => {
     expect(isOnboardingPersonaId('ops-policy')).toBe(true);
     expect(isOnboardingPersonaId('guest')).toBe(false);
     expect(isOnboardingPersonaId(null)).toBe(false);
+  });
+
+  it('resolves persona intent from natural-language prompts and preserves fallback when ambiguous', () => {
+    expect(detectPersonaFromPrompt('Onboard a Linux Staff Engineer with GitHub and Slack', 'vendor')).toBe(
+      'fte'
+    );
+    expect(detectPersonaFromPrompt('Set up a 20h/wk security contractor with W-9 and NDA', 'fte')).toBe(
+      'contractor'
+    );
+    expect(detectPersonaFromPrompt('Onboard a SOC2 webhook vendor partner for sandbox API', 'fte')).toBe(
+      'vendor'
+    );
+    expect(
+      detectPersonaFromPrompt('Configure strict 12h dual-approval ops policy SLA rules', 'fte')
+    ).toBe('ops-policy');
+
+    expect(detectPersonaFromPrompt('   ', 'vendor')).toBe('vendor');
+    expect(detectPersonaFromPrompt('Generate onboarding surface for Monday', 'contractor')).toBe(
+      'contractor'
+    );
+  });
+
+  it('defines 4 one-click scenario presets mapped across all 4 personas', () => {
+    expect(SCENARIO_PRESETS).toHaveLength(4);
+    const personaIds = SCENARIO_PRESETS.map((preset) => preset.personaId);
+    expect(new Set(personaIds)).toEqual(new Set(['fte', 'contractor', 'vendor', 'ops-policy']));
+
+    for (const preset of SCENARIO_PRESETS) {
+      expect(preset.id.length).toBeGreaterThan(0);
+      expect(preset.label.length).toBeGreaterThan(0);
+      expect(detectPersonaFromPrompt(preset.prompt, 'fte')).toBe(preset.personaId);
+    }
+  });
+
+  it('builds valid sample data models that pass validatePersonaSubmission for every persona', () => {
+    for (const persona of PERSONA_LIST) {
+      const sample = buildSampleDataModel(persona.id);
+      const result = validatePersonaSubmission(persona.id, sample);
+      expect(result.ok).toBe(true);
+    }
   });
 
   it('validates FTE submissions and rejects missing security gate or invalid email', () => {
@@ -143,5 +186,4 @@ describe('lib/validation', () => {
       ]);
     }
   });
-
 });

@@ -1,6 +1,47 @@
-import type { PersonaSurfaceSpec } from '@/lib/surfaces/fte';
+import type { A2uiComponentDef, PersonaSurfaceSpec } from '@/lib/surfaces/fte';
 
 export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
+  const prompt = customPrompt?.trim() ?? '';
+  const hourMatch = prompt.match(/\b(\d{1,2})\s*(?:h(?:\/wk|ours?)?|hr)\b/i);
+  const parsedHours = hourMatch ? Number(hourMatch[1]) : 30;
+  const clampedHours = Math.max(5, Math.min(40, Math.round(parsedHours / 5) * 5));
+  const weeklyHours = Number.isFinite(clampedHours) ? clampedHours : 30;
+
+  const accessScope = /\bdeploy\b/i.test(prompt)
+    ? 'staging-deploy'
+    : /\bsandbox\b/i.test(prompt)
+      ? 'sandbox-repo'
+      : 'staging-readonly';
+
+  const rootChildren = ['contractor_header', 'contractor_prompt_note'];
+  const extraComponents: A2uiComponentDef[] = [];
+
+  if (prompt) {
+    rootChildren.push('contractor_prompt_alert');
+    extraComponents.push(
+      {
+        id: 'contractor_prompt_alert',
+        component: 'AgAlert',
+        variant: 'info',
+        borderedLeft: true,
+        rounded: true,
+        children: ['contractor_prompt_alert_text'],
+      },
+      {
+        id: 'contractor_prompt_alert_text',
+        component: 'AgText',
+        text: `Tailored for prompt: configured ${weeklyHours}h/wk cap and ${accessScope} scope.`,
+        el: 'span',
+      }
+    );
+  }
+
+  rootChildren.push(
+    'contractor_policy_alert',
+    'contractor_form_fieldset',
+    'contractor_submit_btn'
+  );
+
   return {
     surfaceId: 'onboarding_contractor_surface',
     initialDataModel: {
@@ -8,8 +49,8 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
       contactEmail: '',
       entityName: '',
       taxId: '',
-      weeklyHours: 30,
-      accessScope: 'staging-readonly',
+      weeklyHours,
+      accessScope,
       ndaAccepted: false,
     },
     components: [
@@ -18,13 +59,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         component: 'AgCard',
         shadow: true,
         stacked: true,
-        children: [
-          'contractor_header',
-          'contractor_prompt_note',
-          'contractor_policy_alert',
-          'contractor_form_fieldset',
-          'contractor_submit_btn',
-        ],
+        children: rootChildren,
       },
       {
         id: 'contractor_header',
@@ -36,10 +71,11 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         id: 'contractor_prompt_note',
         component: 'AgText',
         text:
-          customPrompt?.trim() ||
+          prompt ||
           'Verify W-9 / EIN entity details, weekly billing cap, and time-boxed environment access.',
         el: 'p',
       },
+      ...extraComponents,
       {
         id: 'contractor_policy_alert',
         component: 'AgAlert',

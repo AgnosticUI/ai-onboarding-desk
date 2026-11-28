@@ -1,12 +1,44 @@
-import type { PersonaSurfaceSpec } from '@/lib/surfaces/fte';
+import type { A2uiComponentDef, PersonaSurfaceSpec } from '@/lib/surfaces/fte';
 
 export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
+  const prompt = customPrompt?.trim() ?? '';
+  const sandboxScope = /\bdirectory\b/i.test(prompt)
+    ? 'directory:read'
+    : /\baudit\b/i.test(prompt)
+      ? 'audit:stream'
+      : 'webhooks:read_write';
+
+  const rootChildren = ['vendor_header', 'vendor_prompt_note'];
+  const extraComponents: A2uiComponentDef[] = [];
+
+  if (prompt) {
+    rootChildren.push('vendor_prompt_alert');
+    extraComponents.push(
+      {
+        id: 'vendor_prompt_alert',
+        component: 'AgAlert',
+        variant: 'info',
+        borderedLeft: true,
+        rounded: true,
+        children: ['vendor_prompt_alert_text'],
+      },
+      {
+        id: 'vendor_prompt_alert_text',
+        component: 'AgText',
+        text: `Tailored for prompt: pre-selected ${sandboxScope} API scope and SOC2 compliance gate.`,
+        el: 'span',
+      }
+    );
+  }
+
+  rootChildren.push('vendor_form_fieldset', 'vendor_submit_btn');
+
   return {
     surfaceId: 'onboarding_vendor_surface',
     initialDataModel: {
       organizationName: '',
       technicalContactEmail: '',
-      sandboxScope: 'webhooks:read_write',
+      sandboxScope,
       webhookUrl: '',
       soc2Attested: false,
     },
@@ -16,12 +48,7 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         component: 'AgCard',
         shadow: true,
         stacked: true,
-        children: [
-          'vendor_header',
-          'vendor_prompt_note',
-          'vendor_form_fieldset',
-          'vendor_submit_btn',
-        ],
+        children: rootChildren,
       },
       {
         id: 'vendor_header',
@@ -33,10 +60,11 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         id: 'vendor_prompt_note',
         component: 'AgText',
         text:
-          customPrompt?.trim() ||
+          prompt ||
           'Complete SOC2 Type II attestation, API sandbox scope selection, and HTTPS webhook registration.',
         el: 'p',
       },
+      ...extraComponents,
       {
         id: 'vendor_form_fieldset',
         component: 'AgFieldset',

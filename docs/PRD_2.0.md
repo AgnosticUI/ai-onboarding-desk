@@ -126,9 +126,9 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
 ## 5. Micro-Task Implementation Plan
 
 ### Phase 1: Intent-Aware Prompt Routing & Adaptive Surface Compiler
-- [ ] **Task 1.1:** Add `detectPersonaFromPrompt()`, one-click `SCENARIO_PRESETS`, and `buildSampleDataModel()` per persona in `lib/validation.ts` + companion unit tests in `__tests__/validation.test.ts`.
-- [ ] **Task 1.2:** Upgrade `lib/surfaces/{fte,contractor,vendor,ops-policy}.ts` and `lib/compiler.ts` so `customPrompt` dynamically adapts initial `@path` data defaults and injects contextual `AgAlert` callouts in built-in mode + companion unit tests in `__tests__/compiler.test.ts`.
-- [ ] **Task 1.3:** Fix the malformed seeded `webhookUrl` in `lib/store.ts` (`req_vnd_1003`) and verify existing store unit tests pass.
+- [x] **Task 1.1:** Add `detectPersonaFromPrompt()`, one-click `SCENARIO_PRESETS`, and `buildSampleDataModel()` per persona in `lib/validation.ts` + companion unit tests in `__tests__/validation.test.ts`.
+- [x] **Task 1.2:** Upgrade `lib/surfaces/{fte,contractor,vendor,ops-policy}.ts` and `lib/compiler.ts` so `customPrompt` dynamically adapts initial `@path` data defaults and injects contextual `AgAlert` callouts in built-in mode + companion unit tests in `__tests__/compiler.test.ts`.
+- [x] **Task 1.3:** Fix the malformed seeded `webhookUrl` in `lib/store.ts` (`req_vnd_1003`) and verify existing store unit tests pass.
 
 ### Phase 2: Free-Tier BYOK (`@ai-sdk/google` + `@ai-sdk/groq`) & Structured AI SDK Streaming
 - [ ] **Task 2.1:** Remove `@ai-sdk/openai` and install `@ai-sdk/google` + `@ai-sdk/groq` in `package.json`.

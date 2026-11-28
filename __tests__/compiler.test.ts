@@ -88,4 +88,59 @@ describe('lib/compiler A2UI v1.0 wire generator', () => {
     expect(types).toContain('AgAlert');
     expect(dataModelMsg.updateDataModel.value.slaHours).toBe(24);
   });
+
+  it('dynamically adapts initial data models and injects a contextual AgAlert when customPrompt is provided', () => {
+    const catalog = getCatalogGovernance();
+
+    const [, fteComps, fteData] = compilePersonaSurface(
+      'fte',
+      'Onboard a Linux Staff Engineer with executive benefits'
+    );
+    expect(fteData.updateDataModel.value.hardwareOs).toBe('linux-ubuntu');
+    expect(fteData.updateDataModel.value.benefitsTier).toBe('family-premier');
+    expect(fteComps.updateComponents.components.some((c) => c.id === 'fte_prompt_alert')).toBe(true);
+
+    const [, ctrComps, ctrData] = compilePersonaSurface(
+      'contractor',
+      '20h/wk security contractor with staging deploy access'
+    );
+    expect(ctrData.updateDataModel.value.weeklyHours).toBe(20);
+    expect(ctrData.updateDataModel.value.accessScope).toBe('staging-deploy');
+    expect(ctrComps.updateComponents.components.some((c) => c.id === 'contractor_prompt_alert')).toBe(
+      true
+    );
+
+    const [, vndComps, vndData] = compilePersonaSurface(
+      'vendor',
+      'Onboard audit stream vendor partner'
+    );
+    expect(vndData.updateDataModel.value.sandboxScope).toBe('audit:stream');
+    expect(vndComps.updateComponents.components.some((c) => c.id === 'vendor_prompt_alert')).toBe(
+      true
+    );
+
+    const [, opsComps, opsData] = compilePersonaSurface(
+      'ops-policy',
+      'Configure strict 12h SLA for vendor cohorts'
+    );
+    expect(opsData.updateDataModel.value.slaHours).toBe(12);
+    expect(opsData.updateDataModel.value.targetPersona).toBe('vendor');
+    expect(opsComps.updateComponents.components.some((c) => c.id === 'ops_prompt_alert')).toBe(
+      true
+    );
+
+    // Ensure every prompt-adapted component strictly conforms to catalog.json
+    for (const msg of [fteComps, ctrComps, vndComps, opsComps]) {
+      for (const comp of msg.updateComponents.components) {
+        expect(isAllowedCatalogComponent(comp.component)).toBe(true);
+        const schema = catalog.components[comp.component] as {
+          properties?: Record<string, unknown>;
+        };
+        const allowedKeys = new Set(['id', ...Object.keys(schema.properties ?? {})]);
+        for (const key of Object.keys(comp)) {
+          expect(allowedKeys.has(key)).toBe(true);
+        }
+      }
+    }
+  });
 });

@@ -1,20 +1,26 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   createOnboardingRequest,
-  reviewOnboardingRequest,
   getOnboardingRequestById,
   listOnboardingRequests,
   resetOnboardingStoreForTests,
+  reviewOnboardingRequest,
 } from '@/lib/store';
+import { validatePersonaSubmission } from '@/lib/validation';
 
 describe('lib/store onboarding request & audit trail store', () => {
   beforeEach(() => {
     resetOnboardingStoreForTests();
   });
 
-  it('seeds initial realistic onboarding records across personas and retrieves by ID', async () => {
+  it('seeds initial realistic onboarding records across personas that pass schema validation and retrieves by ID', async () => {
     const all = await listOnboardingRequests();
     expect(all.length).toBeGreaterThanOrEqual(3);
+
+    for (const record of all) {
+      const validation = validatePersonaSubmission(record.personaId, { ...record.payload });
+      expect(validation.ok).toBe(true);
+    }
 
     const first = all.at(0);
     expect(first).toBeDefined();
@@ -74,5 +80,4 @@ describe('lib/store onboarding request & audit trail store', () => {
     });
     expect(missingReview).toBeNull();
   });
-
 });

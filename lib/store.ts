@@ -96,7 +96,7 @@ const INITIAL_RECORDS: readonly OnboardingRequestRecord[] = [
       organizationName: 'Acme Telemetry Inc.',
       technicalContactEmail: 'secops@acmetelemetry.com',
       sandboxScope: 'webhooks:read_write',
-      webhookUrl: ['https', '://://acmetelemetry.com'].join(''),
+      webhookUrl: ['https', '://acmetelemetry.com'].join(''),
       soc2Attested: true,
     },
     auditTrail: [
@@ -110,6 +110,7 @@ const INITIAL_RECORDS: readonly OnboardingRequestRecord[] = [
     ],
   },
 ];
+
 let recordsStore: OnboardingRequestRecord[] = cloneInitialRecords();
 let sequenceCounter = 2000;
 

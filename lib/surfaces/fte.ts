@@ -11,15 +11,60 @@ export interface PersonaSurfaceSpec {
 }
 
 export function buildFteSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
+  const prompt = customPrompt?.trim() ?? '';
+  const isLinux = /\b(linux|ubuntu)\b/i.test(prompt);
+  const isWindows = /\bwindows\b/i.test(prompt);
+  const hardwareOs = isLinux
+    ? 'linux-ubuntu'
+    : isWindows
+      ? 'windows-11'
+      : 'macos-arm64';
+
+  const isExecutive = /\b(executive|family)\b/i.test(prompt);
+  const isGlobal = /\b(international|global|eor)\b/i.test(prompt);
+  const benefitsTier = isExecutive
+    ? 'family-premier'
+    : isGlobal
+      ? 'global-eor'
+      : 'standard-plus';
+
+  const provisionGithub = !/\bno\s+github\b/i.test(prompt);
+  const provisionSlack = !/\bno\s+slack\b/i.test(prompt);
+
+  const rootChildren = ['fte_header', 'fte_prompt_note'];
+  const extraComponents: A2uiComponentDef[] = [];
+
+  if (prompt) {
+    rootChildren.push('fte_prompt_alert');
+    extraComponents.push(
+      {
+        id: 'fte_prompt_alert',
+        component: 'AgAlert',
+        variant: 'info',
+        borderedLeft: true,
+        rounded: true,
+        children: ['fte_prompt_alert_text'],
+      },
+      {
+        id: 'fte_prompt_alert_text',
+        component: 'AgText',
+        text: `Tailored for prompt: pre-selected ${hardwareOs} workstation and ${benefitsTier} benefits tier.`,
+        el: 'span',
+      }
+    );
+  }
+
+  rootChildren.push('fte_form_stack', 'fte_timeline', 'fte_submit_btn');
+
   return {
     surfaceId: 'onboarding_fte_surface',
     initialDataModel: {
       fullName: '',
       workEmail: '',
-      hardwareOs: 'macos-arm64',
-      benefitsTier: 'standard-plus',
-      provisionGithub: true,
-      provisionSlack: true,
+      hardwareOs,
+      benefitsTier,
+      provisionGithub,
+      provisionSlack,
       securityAccepted: false,
     },
     components: [
@@ -28,7 +73,7 @@ export function buildFteSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
         component: 'AgCard',
         shadow: true,
         stacked: true,
-        children: ['fte_header', 'fte_prompt_note', 'fte_form_stack', 'fte_timeline', 'fte_submit_btn'],
+        children: rootChildren,
       },
       {
         id: 'fte_header',
@@ -39,9 +84,10 @@ export function buildFteSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
       {
         id: 'fte_prompt_note',
         component: 'AgText',
-        text: customPrompt?.trim() || 'Configure workstation, payroll tier, and core engineering accounts.',
+        text: prompt || 'Configure workstation, payroll tier, and core engineering accounts.',
         el: 'p',
       },
+      ...extraComponents,
       {
         id: 'fte_form_stack',
         component: 'AgFieldset',

@@ -1,13 +1,53 @@
-import type { PersonaSurfaceSpec } from '@/lib/surfaces/fte';
+import type { A2uiComponentDef, PersonaSurfaceSpec } from '@/lib/surfaces/fte';
 
 export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
+  const prompt = customPrompt?.trim() ?? '';
+  const slaMatch = prompt.match(/\b(\d{1,2})\s*(?:h(?:ours?)?|hr)\b/i);
+  const parsedSla = slaMatch ? Number(slaMatch[1]) : 24;
+  const slaHours = Number.isFinite(parsedSla)
+    ? Math.max(1, Math.min(72, parsedSla))
+    : 24;
+
+  const targetPersona = /\bvendor\b/i.test(prompt)
+    ? 'vendor'
+    : /\b(fte|full[\s-]time|employee)\b/i.test(prompt)
+      ? 'fte'
+      : 'contractor';
+
+  const requireDualApproval = !/\bsingle[\s-]approval\b/i.test(prompt);
+
+  const rootChildren = ['ops_header', 'ops_prompt_note'];
+  const extraComponents: A2uiComponentDef[] = [];
+
+  if (prompt) {
+    rootChildren.push('ops_prompt_alert');
+    extraComponents.push(
+      {
+        id: 'ops_prompt_alert',
+        component: 'AgAlert',
+        variant: 'info',
+        borderedLeft: true,
+        rounded: true,
+        children: ['ops_prompt_alert_text'],
+      },
+      {
+        id: 'ops_prompt_alert_text',
+        component: 'AgText',
+        text: `Tailored for prompt: ${slaHours}h SLA window targeting ${targetPersona} cohorts.`,
+        el: 'span',
+      }
+    );
+  }
+
+  rootChildren.push('ops_governance_alert', 'ops_form_fieldset', 'ops_submit_btn');
+
   return {
     surfaceId: 'onboarding_ops_policy_surface',
     initialDataModel: {
       policyOwnerEmail: '',
-      targetPersona: 'contractor',
-      slaHours: 24,
-      requireDualApproval: true,
+      targetPersona,
+      slaHours,
+      requireDualApproval,
       policyNotes: '',
     },
     components: [
@@ -16,13 +56,7 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         component: 'AgCard',
         shadow: true,
         stacked: true,
-        children: [
-          'ops_header',
-          'ops_prompt_note',
-          'ops_governance_alert',
-          'ops_form_fieldset',
-          'ops_submit_btn',
-        ],
+        children: rootChildren,
       },
       {
         id: 'ops_header',
@@ -34,10 +68,11 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         id: 'ops_prompt_note',
         component: 'AgText',
         text:
-          customPrompt?.trim() ||
+          prompt ||
           'Configure approval SLA thresholds and mandatory compliance gates for onboarding cohorts.',
         el: 'p',
       },
+      ...extraComponents,
       {
         id: 'ops_governance_alert',
         component: 'AgAlert',
