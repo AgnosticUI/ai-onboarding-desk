@@ -10,7 +10,11 @@ html,
 body {
   background-color: var(--ag-background-primary);
   color: var(--ag-text-primary);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  font-family:
+    var(--font-geist-sans),
+    system-ui,
+    -apple-system,
+    sans-serif;
 }
 
 /* Zero-FOUC & CLS < 0.05 placeholder geometry before customElements.define() runs */
@@ -29,17 +33,24 @@ ag-card:not(:defined) {
   background-color: var(--ag-background-primary);
 }
 
+ag-fieldset:not(:defined) {
+  display: block;
+  min-height: 12rem;
+}
+
 ag-input:not(:defined),
 ag-select:not(:defined),
 ag-combobox:not(:defined),
-ag-slider:not(:defined) {
+ag-slider:not(:defined),
+ag-selection-button-group:not(:defined) {
   display: block;
   min-height: 4.25rem;
 }
 
 ag-checkbox:not(:defined),
 ag-radio:not(:defined),
-ag-toggle:not(:defined) {
+ag-toggle:not(:defined),
+ag-selection-button:not(:defined) {
   display: block;
   min-height: 1.75rem;
 }
@@ -52,10 +63,28 @@ ag-copy-button:not(:defined) {
   min-width: 6rem;
 }
 
+ag-tag:not(:defined),
+ag-badge:not(:defined) {
+  display: inline-flex;
+  min-height: 1.5rem;
+  min-width: 3rem;
+}
+
+ag-spinner:not(:defined) {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 ag-alert:not(:defined),
 ag-message-bubble:not(:defined) {
   display: block;
   min-height: 3.5rem;
+}
+
+ag-timeline:not(:defined) {
+  display: block;
+  min-height: 6rem;
 }
 
 /* Pure vertical spacing rhythm across Light-DOM A2UI surface controls (--ag-space-*) */
@@ -105,6 +134,42 @@ a2ui-surface ag-button {
   margin-block-start: var(--ag-space-1);
 }
 
+/* Streamed A2UI surface cross-fade & slide entrance choreography */
+@keyframes surface-stream-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(0.45rem);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.surface-stream-enter {
+  animation: surface-stream-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.surface-stream-stagger a2ui-surface ag-fieldset > * {
+  animation: surface-stream-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.surface-stream-stagger a2ui-surface ag-fieldset > *:nth-child(2) {
+  animation-delay: 45ms;
+}
+
+.surface-stream-stagger a2ui-surface ag-fieldset > *:nth-child(3) {
+  animation-delay: 90ms;
+}
+
+.surface-stream-stagger a2ui-surface ag-fieldset > *:nth-child(4) {
+  animation-delay: 135ms;
+}
+
+.surface-stream-stagger a2ui-surface ag-fieldset > *:nth-child(5) {
+  animation-delay: 180ms;
+}
+
 /* Wedge-into-slot entrance animation for newly submitted Onboarding Audit Ledger rows */
 @keyframes ledger-wedge-slot {
   0% {
@@ -128,11 +193,14 @@ a2ui-surface ag-button {
 }
 
 .ledger-wedge-enter {
-  animation: ledger-wedge-slot 680ms var(--ag-fx-ease-spring-sm, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: ledger-wedge-slot 680ms
+    var(--ag-fx-ease-spring-sm, cubic-bezier(0.22, 1, 0.36, 1)) both;
   border-radius: var(--ag-radius-md);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .surface-stream-enter,
+  .surface-stream-stagger a2ui-surface ag-fieldset > *,
   .ledger-wedge-enter {
     animation: none;
   }

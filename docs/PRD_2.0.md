@@ -152,7 +152,7 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
 ### Phase 4: AgnosticUI Component Dogfooding, Dark Mode Parity, & Motion Polish
 - [x] **Task 4.1:** Create `components/client/OverflowSettingsMount.tsx` (`next/dynamic` with `ssr: false`) and refactor `components/client/OverflowSettingsMenu.tsx` to use native AgnosticUI React wrappers (`ReactIconButton`, `ReactButton`, `ReactToggle`, `ReactInput`), provider switcher (`Google Gemini (Free)` | `Groq (Free)`) with free-key helper links, and remove the duplicate inline inspector.
 - [x] **Task 4.2:** Update `components/server/AppHeader.tsx` (preserving pure RSC boundary with zero `@lit/react` imports) to include the `AgnosticUI A2UI Docs ↗` link, active engine indicator, and `OverflowSettingsMount`.
-- [ ] **Task 4.3:** Fix Dark Mode status pill contrast parity in `components/server/RequestLedger.tsx` and `app/requests/[id]/page.tsx`, and add `:not(:defined)` guards + reduced-motion-safe `surface-stream-enter` and throttled-stream control stagger animations in `app/globals.css`.
+- [x] **Task 4.3:** Fix Dark Mode status pill contrast parity in `components/server/RequestLedger.tsx` and `app/requests/[id]/page.tsx`, and add `:not(:defined)` guards + reduced-motion-safe `surface-stream-enter` and throttled-stream control stagger animations in `app/globals.css`.
 
 ### Phase 5: Two-Tier CI/CD (`Playwright` + `@rlevin/uirig` + GitHub Actions)
 - [ ] **Task 5.1:** Install `@playwright/test` (`^1.55.0`) and `@rlevin/uirig` (`^0.4.3`), configure `playwright.config.ts`, and write broad behavioral sanity E2E journeys in `e2e/sanity.spec.ts` (hydration health, prompt auto-persona routing, sample autofill -> FACE -> Ledger -> approval flow, and dark mode/skin cookie persistence).
