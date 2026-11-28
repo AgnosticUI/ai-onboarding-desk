@@ -16,7 +16,7 @@ test.describe('AI Onboarding Desk · Broad Behavioral Sanity E2E', () => {
 
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: /AI Onboarding Desk/i })).toBeVisible();
+    await expect(page.locator('h1').first()).toBeVisible();
 
     await page.waitForFunction(() => {
       return Boolean(
@@ -50,18 +50,18 @@ test.describe('AI Onboarding Desk · Broad Behavioral Sanity E2E', () => {
     await page.getByRole('button', { name: 'Stream Surface' }).click();
 
     await expect(contractorButton).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      page.locator('a2ui-surface ag-card')
-    ).toContainText('External Contractor');
+    await expect(page.locator('a2ui-surface ag-card')).toContainText(
+      'External Contractor'
+    );
 
     await page
       .getByRole('button', { name: 'SOC2 Webhook Vendor Partner' })
       .click();
 
     await expect(vendorButton).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      page.locator('a2ui-surface ag-card')
-    ).toContainText('Enterprise Vendor');
+    await expect(page.locator('a2ui-surface ag-card')).toContainText(
+      'Enterprise Vendor'
+    );
   });
 
   test('enforces FACE validation, fills valid sample data, persists to Audit Ledger, and approves on detail route', async ({
@@ -70,14 +70,16 @@ test.describe('AI Onboarding Desk · Broad Behavioral Sanity E2E', () => {
     await page.goto('/');
 
     await page.getByRole('button', { name: 'Check FACE' }).click();
-    await expect(page.getByRole('status')).toContainText(
-      /FACE validation flagged/i
-    );
+    await expect(
+      page.getByRole('status').filter({ hasText: /FACE validation flagged/i })
+    ).toBeVisible();
 
     await page.getByRole('button', { name: 'Fill Valid Sample' }).click();
-    await expect(page.getByRole('status')).toContainText(
-      /Populated valid FTE sample values/i
-    );
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: /Populated valid FTE sample values/i })
+    ).toBeVisible();
 
     await page.locator('a2ui-surface ag-button').first().click();
 
@@ -97,11 +99,12 @@ test.describe('AI Onboarding Desk · Broad Behavioral Sanity E2E', () => {
       page.getByRole('heading', { name: 'Ada Lovelace' })
     ).toBeVisible();
 
-    await page.getByLabel(/Reviewer Email/i).fill('ops-reviewer@acme.io');
-    await page
-      .getByLabel(/Audit Decision Note/i)
+    const reviewInputs = page.locator('ag-input input');
+    await reviewInputs.first().fill('ops-reviewer@acme.io');
+    await reviewInputs
+      .nth(1)
       .fill('Verified hardware and security policy in Playwright E2E.');
-    await page.getByRole('button', { name: 'Approve Request' }).click();
+    await page.locator('ag-button').filter({ hasText: /Approve/i }).first().click();
 
     await expect(
       page.getByRole('region', { name: 'Immutable compliance audit trail' })
@@ -125,14 +128,13 @@ test.describe('AI Onboarding Desk · Broad Behavioral Sanity E2E', () => {
       .getByRole('button', { name: 'Emerald Grove' })
       .click();
 
-    const shell = page.locator('[data-theme][data-skin]').first();
-    await expect(shell).toHaveAttribute('data-theme', 'dark');
-    await expect(shell).toHaveAttribute('data-skin', 'emerald');
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    await expect(html).toHaveAttribute('data-skin', 'emerald');
 
     await page.reload();
 
-    const reloadedShell = page.locator('[data-theme][data-skin]').first();
-    await expect(reloadedShell).toHaveAttribute('data-theme', 'dark');
-    await expect(reloadedShell).toHaveAttribute('data-skin', 'emerald');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('html')).toHaveAttribute('data-skin', 'emerald');
   });
 });

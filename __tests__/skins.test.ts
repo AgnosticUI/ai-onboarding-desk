@@ -21,12 +21,12 @@ describe('lib/skins runtime catalog & token generator', () => {
     expect(obsidian.dark['--ag-primary-text']).toBe('#e4e4e7');
   });
 
-  it('falls back safely to Obsidian Ink light defaults on invalid or missing values', () => {
-    expect(DEFAULT_SKIN_ID).toBe('obsidian');
+  it('falls back safely to Cobalt Ink light defaults on invalid or missing values', () => {
+    expect(DEFAULT_SKIN_ID).toBe('cobalt');
     expect(DEFAULT_THEME_MODE).toBe('light');
 
-    expect(resolveSkin('unknown-skin').id).toBe('obsidian');
-    expect(resolveSkin(undefined).id).toBe('obsidian');
+    expect(resolveSkin('unknown-skin').id).toBe('cobalt');
+    expect(resolveSkin(undefined).id).toBe('cobalt');
     expect(resolveThemeMode('sepia')).toBe('light');
     expect(resolveThemeMode('dark')).toBe('dark');
   });

@@ -14,8 +14,9 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:ui": "uirig check http://127.0.0.1:3000 --auto-tokens --themes=light,dark --verbose",
-    "test:ui:detail": "uirig check http://127.0.0 --auto-tokens --themes=light,dark --verbose",
+    "test:ui": "uirig contrast http://localhost:3000 --themes=light,dark --verbose && uirig dark-mode http://localhost:3000 --themes=light,dark --verbose && uirig dom http://localhost:3000 --themes=light,dark --verbose",
+    "test:ui:detail": "uirig contrast http://localhost:3000/requests/req_fte_1001 --themes=light,dark --verbose && uirig dark-mode http://localhost:3000/requests/req_fte_1001 --themes=light,dark --verbose && uirig dom http://localhost:3000/requests/req_fte_1001 --themes=light,dark --verbose",
+    "test:ui:full": "uirig check http://localhost:3000 --auto-tokens --themes=light,dark --verbose",
     "typecheck": "tsc --noEmit",
     "typegen": "next typegen && pnpm typecheck"
   },

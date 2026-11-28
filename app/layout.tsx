@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { cookies } from "next/headers";
-import { Suspense, type CSSProperties } from "react";
+import { Suspense } from "react";
+import { ThemeHtmlSync } from "@/components/client/ThemeHtmlSync";
 import { AppHeader } from "@/components/server/AppHeader";
 import {
   DEFAULT_SKIN_ID,
   DEFAULT_THEME_MODE,
   SKIN_COOKIE_NAME,
   THEME_COOKIE_NAME,
-  getSkinTokenStyles,
+  getSkinThemeCss,
   resolveSkin,
   resolveThemeMode,
 } from "@/lib/skins";
@@ -34,37 +35,27 @@ async function PersonalizedShell({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
   const themeMode = resolveThemeMode(cookieStore.get(THEME_COOKIE_NAME)?.value);
   const skin = resolveSkin(cookieStore.get(SKIN_COOKIE_NAME)?.value);
-  const tokenStyles = getSkinTokenStyles(skin.id, themeMode) as CSSProperties;
+  const skinCss = getSkinThemeCss(skin.id);
 
   return (
-    <div
-      data-theme={themeMode}
-      data-skin={skin.id}
-      style={tokenStyles}
-      className="min-h-screen flex flex-col bg-(--ag-background-primary) text-(--ag-text-primary) transition-colors duration-150"
-    >
+    <>
+      <ThemeHtmlSync themeMode={themeMode} skinId={skin.id} />
+      <style dangerouslySetInnerHTML={{ __html: skinCss }} />
       <AppHeader themeMode={themeMode} skinId={skin.id} />
       {children}
-    </div>
+    </>
   );
 }
 
 function StaticShellFallback({ children }: { children: React.ReactNode }) {
-  const fallbackTokens = getSkinTokenStyles(
-    DEFAULT_SKIN_ID,
-    DEFAULT_THEME_MODE,
-  ) as CSSProperties;
+  const fallbackSkinCss = getSkinThemeCss(DEFAULT_SKIN_ID);
 
   return (
-    <div
-      data-theme={DEFAULT_THEME_MODE}
-      data-skin={DEFAULT_SKIN_ID}
-      style={fallbackTokens}
-      className="min-h-screen flex flex-col bg-(--ag-background-primary) text-(--ag-text-primary)"
-    >
+    <>
+      <style dangerouslySetInnerHTML={{ __html: fallbackSkinCss }} />
       <AppHeader themeMode={DEFAULT_THEME_MODE} skinId={DEFAULT_SKIN_ID} />
       {children}
-    </div>
+    </>
   );
 }
 
@@ -72,9 +63,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-skin={DEFAULT_SKIN_ID}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased bg-(--ag-background-primary) text-(--ag-text-primary)`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-screen flex flex-col bg-(--ag-background-primary) text-(--ag-text-primary)">
         <Suspense
           fallback={<StaticShellFallback>{children}</StaticShellFallback>}
         >

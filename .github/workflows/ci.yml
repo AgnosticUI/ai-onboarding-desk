@@ -1,0 +1,111 @@
+name: Two-Tier CI (Static + Unit + Playwright + uirig)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tier1-static-and-unit:
+    name: Tier 1 · Typegen, Lint, Unit & Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Next.js typegen & TypeScript check
+        run: pnpm typegen
+
+      - name: Run ESLint
+        run: pnpm lint
+
+      - name: Run Vitest unit & integration suite
+        run: pnpm test
+
+      - name: Run Next.js production build
+        run: pnpm build
+
+      - name: Upload production .next build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: next-production-build
+          path: .next
+          retention-days: 1
+
+  tier2-browser-e2e-and-uirig:
+    name: Tier 2 · Playwright E2E & uirig Visual/Token/Dark-Mode Audit
+    runs-on: ubuntu-latest
+    needs: tier1-static-and-unit
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download production .next build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: next-production-build
+          path: .next
+
+      - name: Install Playwright & uirig Chromium binaries
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm exec uirig install
+
+      - name: Run Playwright broad behavioral sanity E2E tests
+        run: pnpm test:e2e
+
+      - name: Run uirig multi-theme token, contrast, dark-mode & CLS checks
+        run: |
+          pnpm start --hostname 127.0.0.1 --port 3000 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000 >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          pnpm test:ui
+          pnpm test:ui:detail
+
+      - name: Upload Playwright & uirig diagnostic artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-artifacts
+          path: |
+            playwright-report/
+            test-results/
+            .uirig/
+          retention-days: 7

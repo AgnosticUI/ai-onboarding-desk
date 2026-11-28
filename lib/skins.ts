@@ -14,7 +14,8 @@ export interface AgnosticSkinDefinition {
 export const THEME_COOKIE_NAME = 'ag_onboarding_theme';
 export const SKIN_COOKIE_NAME = 'ag_onboarding_skin';
 export const DEFAULT_THEME_MODE: ThemeMode = 'light';
-export const DEFAULT_SKIN_ID = 'obsidian';
+export const DEFAULT_SKIN_ID = 'cobalt';
+
 
 export const AGNOSTIC_SKINS: readonly AgnosticSkinDefinition[] = Object.freeze(
   SKIN_SEEDS.map((seed) =>
@@ -66,4 +67,26 @@ export function getSkinTokenStyles(
 ): Record<string, string> {
   const skin = resolveSkin(skinId);
   return { ...(themeMode === 'dark' ? skin.dark : skin.light) };
+}
+
+function serializeDeclarations(vars: Readonly<Record<string, string>>): string {
+  return Object.entries(vars)
+    .map(([key, value]) => `${key}: ${value};`)
+    .join(' ');
+}
+
+/**
+ * Generates a theme-responsive CSS rule block for the active skin so both
+ * SSR (`data-theme` on `<html>`) and dynamic browser theme emulation
+ * (`html[data-theme="dark"]`) switch light and dark skin tokens cleanly.
+ */
+export function getSkinThemeCss(skinId: string | undefined | null): string {
+  const skin = resolveSkin(skinId);
+  const lightVars = serializeDeclarations(skin.light);
+  const darkVars = serializeDeclarations(skin.dark);
+
+  return [
+    `html[data-skin="${skin.id}"] { ${lightVars} }`,
+    `html[data-theme="dark"][data-skin="${skin.id}"] { ${darkVars} }`,
+  ].join('\n');
 }

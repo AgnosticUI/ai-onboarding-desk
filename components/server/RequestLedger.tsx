@@ -35,7 +35,7 @@ export async function RequestLedger() {
           Onboarding Audit Ledger
         </h2>
 
-        <div className="flex items-center gap-1.5 text-xs font-medium">
+        <div className="flex items-center gap-2 text-xs font-medium">
           <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-amber-900 [data-theme=dark]:border-amber-700 [data-theme=dark]:bg-amber-950/75 [data-theme=dark]:text-amber-200">
             {pendingCount} Pending
           </span>
@@ -53,7 +53,7 @@ export async function RequestLedger() {
           return (
             <li
               key={record.id}
-              className={`py-3 px-2 -mx-2 flex flex-col gap-1.5 ${
+              className={`py-3 px-1 flex flex-col gap-2 ${
                 isNewlySubmitted ? "ledger-wedge-enter" : ""
               }`}
             >
@@ -61,7 +61,7 @@ export async function RequestLedger() {
                 <div className="min-w-0">
                   <Link
                     href={`/requests/${record.id}`}
-                    className="text-sm font-semibold text-(--ag-primary-text) hover:underline wrap-break-word"
+                    className="inline-block py-0.5 text-sm font-semibold text-(--ag-primary-text) hover:underline wrap-break-word"
                   >
                     {record.applicantName}
                   </Link>
@@ -83,7 +83,7 @@ export async function RequestLedger() {
                 </span>
                 <Link
                   href={`/requests/${record.id}`}
-                  className="font-medium text-(--ag-primary-text) hover:underline"
+                  className="inline-block py-0.5 font-medium text-(--ag-primary-text) hover:underline"
                 >
                   Audit ({record.auditTrail.length}) &rarr;
                 </Link>

@@ -48,14 +48,14 @@ export function AppHeader({ themeMode, skinId }: AppHeaderProps) {
             href={AGNOSTIC_A2UI_DOCS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-2.5 py-1.5 text-xs font-medium text-(--ag-text-secondary) hover:text-(--ag-text-primary) transition-colors"
+            className="hidden sm:inline-flex items-center rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-2.5 py-1.5 text-xs font-medium text-(--ag-text-secondary) hover:text-(--ag-text-primary)"
           >
             AgnosticUI A2UI Docs &#8599;
           </a>
 
           <Link
             href="/#audit-ledger"
-            className="rounded-md px-2.5 py-1.5 text-xs font-medium text-(--ag-text-secondary) hover:bg-(--ag-background-secondary) hover:text-(--ag-text-primary) transition-colors"
+            className="rounded-md px-2.5 py-1.5 text-xs font-medium text-(--ag-text-secondary) hover:bg-(--ag-background-secondary) hover:text-(--ag-text-primary)"
           >
             Audit Ledger
           </Link>

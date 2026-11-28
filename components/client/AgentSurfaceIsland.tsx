@@ -397,7 +397,7 @@ export function AgentSurfaceIsland({
               aria-pressed={active}
               onClick={() => handleSelectPersona(persona.id)}
               disabled={isStreaming}
-              className={`cursor-pointer rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed ${
+              className={`cursor-pointer rounded-lg border p-3 text-left disabled:cursor-not-allowed ${
                 active
                   ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-text-primary) shadow-xs"
                   : "border-(--ag-border-subtle) bg-(--ag-background-primary) text-(--ag-text-secondary) hover:bg-(--ag-background-secondary)"
@@ -555,8 +555,7 @@ export function AgentSurfaceIsland({
           ) : null}
         </div>
       ) : null}
-
-      <div className="rounded-lg">
+      <div className="rounded-lg min-h-136">
         <AgA2uiSurface ref={surfaceRef} surface={surface} />
       </div>
     </div>
