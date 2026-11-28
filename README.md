@@ -43,18 +43,22 @@ Integrating Lit-based Form-Associated Custom Elements (`@agnosticui/a2ui-react` 
 
 ## Getting Started
 
+**Prerequisites:** Node.js v22+ and [pnpm v12](https://pnpm.io) (pinned via `packageManager` in `package.json`).
+
 ```bash
 # Install dependencies
-npm install
+pnpm install
 
 # Run unit & route/action integration tests (Vitest)
-npm test
+pnpm test
 
 # Type-check, lint, and build production PPR bundle
-npx next typegen && npx tsc --noEmit && npm run lint && npm run build
+pnpm typegen && pnpm lint && pnpm build
 
 # Start development server
-npm run dev
+pnpm dev
 ```
 
 Open `http://localhost:3000`. The desk works **zero-config** out of the box via the deterministic persona wire compiler, or you can open the header overflow menu (`⋮`) to switch between **29 AgnosticUI skins**, toggle **dark mode**, or supply an optional session-scoped **OpenAI API key (BYOK)** for live Vercel AI SDK streaming.
+
+```
