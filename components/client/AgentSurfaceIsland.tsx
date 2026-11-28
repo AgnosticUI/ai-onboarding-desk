@@ -14,7 +14,6 @@ import {
   BYOK_SESSION_STORAGE_KEY,
   THROTTLE_SESSION_STORAGE_KEY,
 } from "@/components/client/OverflowSettingsMenu";
-import { A2UI_PROTOCOL_VERSION } from "@/lib/compiler";
 import { parseSseChunkBuffer } from "@/lib/sse-client";
 import {
   PERSONA_LIST,
@@ -26,6 +25,8 @@ import {
   type ScenarioPreset,
   type ValidationIssue,
 } from "@/lib/validation";
+
+const A2UI_PROTOCOL_VERSION = "1.0" as const;
 
 export interface SurfaceSubmissionOutcome {
   ok: boolean;
