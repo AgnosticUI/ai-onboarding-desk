@@ -133,8 +133,8 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
 ### Phase 2: Free-Tier BYOK (`@ai-sdk/google` + `@ai-sdk/groq`) & Structured AI SDK Streaming
 - [x] **Task 2.1:** Remove `@ai-sdk/openai` and install `@ai-sdk/google` + `@ai-sdk/groq` in `package.json`.
 - [x] **Task 2.2:** Update `lib/catalog.ts` (`getCatalogSystemPrompt(personaId)`) to inject the resolved persona's exact required `@path` field keys and types + update `__tests__/catalog.test.ts`.
-- [ ] **Task 2.3:** Refactor `app/api/agent/route.ts` to support `x-ai-provider` (`google` | `groq`) + `x-ai-api-key`, structured Zod output streaming via Vercel AI SDK `streamText` + `Output.object`, intent-resolved persona routing, and explicit `ag:meta` telemetry/fallback frames + update `__tests__/agent-route.test.ts`.
-- [ ] **Task 2.4:** Extend `lib/sse-client.ts` to parse `ag:meta` telemetry frames alongside A2UI wire messages + update `__tests__/sse-client.test.ts`.
+- [x] **Task 2.3:** Refactor `app/api/agent/route.ts` to support `x-ai-provider` (`google` | `groq`) + `x-ai-api-key`, structured Zod output streaming via Vercel AI SDK `streamText` + `Output.object`, intent-resolved persona routing, and explicit `ag:meta` telemetry/fallback frames + update `__tests__/agent-route.test.ts`.
+- [x] **Task 2.4:** Update `lib/sse-client.ts` to extract `ag:meta` frames alongside A2UI wire messages + update `__tests__/sse-client.test.ts`.
 
 ### Phase 3: Adaptive Surface UX, Sample Autofill, & Inline Wire Inspector
 - [ ] **Task 3.1:** Upgrade `components/client/AgentSurfaceIsland.tsx` with `AbortController` stream cancellation, auto-persona tab synchronization on prompt intent match, one-click scenario preset chips, **Fill Sample** button, and native `setCustomValidity()` regex validation for Contractor EIN/SSN (`ag-input[name="taxId"]`).
