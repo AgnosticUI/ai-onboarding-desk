@@ -13,6 +13,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:ui": "uirig check http://127.0.0.1:3000 --auto-tokens --themes=light,dark --verbose",
+    "test:ui:detail": "uirig check http://127.0.0 --auto-tokens --themes=light,dark --verbose",
     "typecheck": "tsc --noEmit",
     "typegen": "next typegen && pnpm typecheck"
   },
