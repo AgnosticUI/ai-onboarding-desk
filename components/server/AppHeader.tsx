@@ -1,68 +1,70 @@
-import { cookies } from 'next/headers';
-import Link from 'next/link';
-import { Suspense } from 'react';
-import { OverflowSettingsMenu } from '@/components/client/OverflowSettingsMenu';
-import { getCatalogGovernance } from '@/lib/catalog';
-import {
-  DEFAULT_SKIN_ID,
-  DEFAULT_THEME_MODE,
-  SKIN_COOKIE_NAME,
-  THEME_COOKIE_NAME,
-  resolveSkin,
-  resolveThemeMode,
-} from '@/lib/skins';
+import Link from "next/link";
+import { OverflowSettingsMount } from "@/components/client/OverflowSettingsMount";
+import type { ThemeMode } from "@/lib/skins";
 
-async function HeaderSettingsSlot() {
-  const cookieStore = await cookies();
-  const themeMode = resolveThemeMode(cookieStore.get(THEME_COOKIE_NAME)?.value);
-  const skin = resolveSkin(cookieStore.get(SKIN_COOKIE_NAME)?.value);
-
-  return (
-    <OverflowSettingsMenu
-      key={`${themeMode}:${skin.id}`}
-      initialThemeMode={themeMode}
-      initialSkinId={skin.id}
-    />
-  );
+interface AppHeaderProps {
+  themeMode: ThemeMode;
+  skinId: string;
 }
 
-export function AppHeader() {
-  const catalog = getCatalogGovernance();
+const AGNOSTIC_A2UI_DOCS_URL = "https://www.agnosticui.com/";
 
+export function AppHeader({ themeMode, skinId }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-40 h-12 border-b border-[var(--ag-border-subtle,#e5e7eb)] bg-[var(--ag-background-primary)]/95 backdrop-blur">
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex items-center gap-2.5 min-w-0">
+    <header className="sticky top-0 z-30 border-b border-(--ag-border-subtle) bg-(--ag-background-primary)/95 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/"
-            className="flex items-center gap-2 text-sm font-semibold tracking-tight text-[var(--ag-text-primary)] hover:opacity-90"
+            className="flex items-center gap-2.5 text-(--ag-text-primary) hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-(--ag-primary-border) rounded"
           >
             <span
               aria-hidden="true"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[var(--ag-primary)] text-[11px] font-bold text-[var(--ag-primary-fg,#ffffff)]"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-(--ag-primary) text-xs font-bold tracking-tight text-(--ag-primary-fg)"
             >
               A2
             </span>
-            <span className="truncate">AI Onboarding Desk</span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="truncate text-sm font-semibold tracking-tight sm:text-base">
+                  AI Onboarding Desk
+                </span>
+                <span className="hidden sm:inline-flex items-center rounded-full border border-(--ag-primary-border) bg-(--ag-primary-background) px-2 py-0.5 text-[11px] font-medium text-(--ag-primary-text)">
+                  @agnosticui/a2ui-react
+                </span>
+              </div>
+              <p className="hidden md:block text-xs text-(--ag-text-muted) truncate">
+                A2UI v1.0 · ElementInternals FACE · Next.js 16 W.I.R.E.
+              </p>
+            </div>
+          </Link>
+        </div>
+
+        <nav
+          aria-label="Primary navigation"
+          className="flex items-center gap-2 sm:gap-3"
+        >
+          <a
+            href={AGNOSTIC_A2UI_DOCS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:inline-flex items-center rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-2.5 py-1.5 text-xs font-medium text-(--ag-text-secondary) hover:text-(--ag-text-primary) transition-colors"
+          >
+            AgnosticUI A2UI Docs &#8599;
+          </a>
+
+          <Link
+            href="/#audit-ledger"
+            className="rounded-md px-2.5 py-1.5 text-xs font-medium text-(--ag-text-secondary) hover:bg-(--ag-background-secondary) hover:text-(--ag-text-primary) transition-colors"
+          >
+            Audit Ledger
           </Link>
 
-          <span className="hidden sm:inline-flex items-center rounded-full border border-[var(--ag-primary-border)] bg-[var(--ag-primary-background)] px-2 py-0.5 text-[11px] font-medium text-[var(--ag-primary-text)]">
-            A2UI v{catalog.protocolVersion} · {catalog.componentCount} Components
-          </span>
-        </div>
-
-        <div className="flex items-center">
-          <Suspense
-            fallback={
-              <OverflowSettingsMenu
-                initialThemeMode={DEFAULT_THEME_MODE}
-                initialSkinId={DEFAULT_SKIN_ID}
-              />
-            }
-          >
-            <HeaderSettingsSlot />
-          </Suspense>
-        </div>
+          <OverflowSettingsMount
+            initialThemeMode={themeMode}
+            initialSkinId={skinId}
+          />
+        </nav>
       </div>
     </header>
   );

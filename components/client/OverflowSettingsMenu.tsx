@@ -1,5 +1,12 @@
 "use client";
 
+import { ReactButton } from "agnosticui-core/button/react";
+import { ReactIconButton } from "agnosticui-core/icon-button/react";
+import { ReactInput } from "agnosticui-core/input/react";
+import {
+  ReactToggle,
+  type ToggleChangeEvent,
+} from "agnosticui-core/toggle/react";
 import {
   useEffect,
   useOptimistic,
@@ -8,7 +15,7 @@ import {
   useTransition,
 } from "react";
 import { updatePreferencesAction } from "@/app/actions/preferences";
-import type { AgentStreamMeta, ByokProviderId } from "@/app/api/agent/route";
+import type { ByokProviderId } from "@/app/api/agent/route";
 import { AGNOSTIC_SKINS, type SkinGroup, type ThemeMode } from "@/lib/skins";
 
 export const BYOK_PROVIDER_SESSION_STORAGE_KEY = "ag_onboarding_byok_provider";
@@ -23,13 +30,6 @@ interface OverflowSettingsMenuProps {
 interface PreferenceState {
   themeMode: ThemeMode;
   skinId: string;
-}
-
-interface WireSnapshot {
-  messages: unknown[];
-  liveDataModel: unknown;
-  streamSource: string;
-  meta: AgentStreamMeta | null;
 }
 
 const SKIN_GROUPS: readonly SkinGroup[] = [
@@ -58,14 +58,6 @@ export function OverflowSettingsMenu({
   initialSkinId,
 }: OverflowSettingsMenuProps) {
   const [open, setOpen] = useState(false);
-  const [showWireInspector, setShowWireInspector] = useState(false);
-  const [wireTab, setWireTab] = useState<"wire" | "data">("wire");
-  const [wireSnapshot, setWireSnapshot] = useState<WireSnapshot>({
-    messages: [],
-    liveDataModel: {},
-    streamSource: "initial-ssr",
-    meta: null,
-  });
   const [byokProvider, setByokProvider] = useState<ByokProviderId>("google");
   const [byokKey, setByokKey] = useState<string>("");
   const [byokSaved, setByokSaved] = useState(false);
@@ -79,20 +71,6 @@ export function OverflowSettingsMenu({
     (current, patch) => ({ ...current, ...patch }),
   );
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleWireSnapshot(event: Event) {
-      const custom = event as CustomEvent<WireSnapshot>;
-      if (custom.detail) {
-        setWireSnapshot(custom.detail);
-      }
-    }
-
-    window.addEventListener("ag:a2ui-wire-snapshot", handleWireSnapshot);
-    return () => {
-      window.removeEventListener("ag:a2ui-wire-snapshot", handleWireSnapshot);
-    };
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -143,20 +121,18 @@ export function OverflowSettingsMenu({
     });
   }
 
-  function handleToggleSlowStream() {
-    setSlowStream((prev) => {
-      const next = !prev;
-      try {
-        if (next) {
-          window.sessionStorage.setItem(THROTTLE_SESSION_STORAGE_KEY, "1");
-        } else {
-          window.sessionStorage.removeItem(THROTTLE_SESSION_STORAGE_KEY);
-        }
-      } catch {
-        // Ignore storage access errors
+  function handleSlowStreamChange(event: ToggleChangeEvent) {
+    const next = Boolean(event.detail?.checked);
+    setSlowStream(next);
+    try {
+      if (next) {
+        window.sessionStorage.setItem(THROTTLE_SESSION_STORAGE_KEY, "1");
+      } else {
+        window.sessionStorage.removeItem(THROTTLE_SESSION_STORAGE_KEY);
       }
-      return next;
-    });
+    } catch {
+      // Ignore storage access errors
+    }
   }
 
   function handleThemeChange(nextTheme: ThemeMode) {
@@ -208,26 +184,16 @@ export function OverflowSettingsMenu({
   }
 
   const activeProviderMeta = PROVIDER_LINKS[byokProvider];
-  const activeMeta = wireSnapshot.meta;
-
   return (
     <div ref={containerRef} className="relative">
-      <button
-        type="button"
-        onClick={handleToggleOpen}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label="Workspace settings: theme, 29 AgnosticUI skins, stream speed, A2UI wire inspector, and free-tier BYOK provider"
-        title="Appearance & Studio Settings"
-        className="cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-md border border-(--ag-border-subtle) bg-(--ag-background-primary) text-(--ag-text-primary) hover:bg-(--ag-background-secondary) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--ag-primary-border) transition-colors"
-      >
-        <span
-          aria-hidden="true"
-          className="text-base font-semibold leading-none"
-        >
-          &#8942;
-        </span>
-      </button>
+      <ReactIconButton
+        label="Workspace settings: theme, 29 AgnosticUI skins, stream speed, and free-tier BYOK provider"
+        unicode="&#8942;"
+        size="sm"
+        variant="ghost"
+        pressed={open}
+        onIconButtonClick={handleToggleOpen}
+      />
 
       {open ? (
         <div
@@ -276,6 +242,7 @@ export function OverflowSettingsMenu({
               })}
             </div>
           </div>
+
           <div className="mt-4">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-medium uppercase tracking-wider text-(--ag-text-muted)">
@@ -325,35 +292,28 @@ export function OverflowSettingsMenu({
           </div>
 
           <div className="mt-4 border-t border-(--ag-border-subtle) pt-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-3">
               <div>
                 <span className="block text-xs font-medium uppercase tracking-wider text-(--ag-text-muted)">
                   Demo Stream Speed
                 </span>
                 <p className="text-[11px] text-(--ag-text-muted)">
-                  Throttle SSE frames to 50% to observe progressive A2UI
-                  rendering
+                  Throttle SSE frames to 50% ({slowStream ? "50% On" : "100%"})
                 </p>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={slowStream}
-                onClick={handleToggleSlowStream}
-                className={`cursor-pointer shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                  slowStream
-                    ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
-                    : "border-(--ag-border-subtle) bg-(--ag-background-secondary) text-(--ag-text-secondary)"
-                }`}
-              >
-                {slowStream ? "50% Speed · On" : "100% Speed"}
-              </button>
+              <ReactToggle
+                label="Throttle SSE frames to 50 percent"
+                labelHidden={true}
+                size="sm"
+                checked={slowStream}
+                onToggleChange={handleSlowStreamChange}
+              />
             </div>
           </div>
 
           <form
             onSubmit={handleSaveByok}
-            className="mt-4 border-t border-(--ag-border-subtle) pt-3 space-y-2"
+            className="mt-4 border-t border-(--ag-border-subtle) pt-3 space-y-2.5"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium uppercase tracking-wider text-(--ag-text-muted)">
@@ -384,7 +344,7 @@ export function OverflowSettingsMenu({
                     : "border-(--ag-border-subtle) bg-(--ag-background-secondary) text-(--ag-text-secondary)"
                 }`}
               >
-                Google Gemini · Free Tier
+                Google Gemini (Free)
               </button>
               <button
                 type="button"
@@ -396,117 +356,41 @@ export function OverflowSettingsMenu({
                     : "border-(--ag-border-subtle) bg-(--ag-background-secondary) text-(--ag-text-secondary)"
                 }`}
               >
-                Groq · Free Tier
+                Groq (Free)
               </button>
             </div>
 
-            <label htmlFor="byok-provider-key" className="sr-only">
-              {activeProviderMeta.label} API Key
-            </label>
-            <div className="flex gap-1.5">
-              <input
-                id="byok-provider-key"
-                type="password"
-                value={byokKey}
-                onChange={(e) => setByokKey(e.target.value)}
-                placeholder={activeProviderMeta.placeholder}
-                autoComplete="off"
-                className="min-w-0 flex-1 rounded-md border border-(--ag-border-subtle) bg-(--ag-background-primary) px-2.5 py-1.5 text-xs text-(--ag-text-primary) focus:border-(--ag-primary-border) focus:outline-none"
-              />
-              <button
+            <div className="flex items-center gap-1.5">
+              <div className="min-w-0 flex-1">
+                <ReactInput
+                  id="byok-provider-key"
+                  label={`${activeProviderMeta.label} API Key`}
+                  labelHidden={true}
+                  type="password"
+                  size="small"
+                  rounded={true}
+                  value={byokKey}
+                  placeholder={activeProviderMeta.placeholder}
+                  onInput={(event) => {
+                    const target = event.target as HTMLInputElement | null;
+                    setByokKey(target?.value ?? "");
+                  }}
+                />
+              </div>
+              <ReactButton
                 type="submit"
-                className="cursor-pointer rounded-md bg-(--ag-primary) px-2.5 py-1.5 text-xs font-medium text-(--ag-primary-fg) hover:opacity-90"
+                size="sm"
+                variant="primary"
+                shape="rounded"
               >
                 {byokSaved ? "Saved" : "Apply"}
-              </button>
+              </ReactButton>
             </div>
             <p className="text-[11px] text-(--ag-text-muted)">
               Stored in browser sessionStorage only. Clear &amp; click Apply for
               zero-config built-in mode.
             </p>
           </form>
-
-          <div className="mt-4 border-t border-(--ag-border-subtle) pt-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-(--ag-text-muted)">
-                A2UI Wire Protocol
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowWireInspector((prev) => !prev)}
-                aria-expanded={showWireInspector}
-                className="cursor-pointer rounded border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-2 py-1 text-xs font-medium text-(--ag-text-primary) hover:bg-(--ag-background-primary)"
-              >
-                {showWireInspector
-                  ? "Hide Inspector"
-                  : `Inspect (${wireSnapshot.messages.length} frames)`}
-              </button>
-            </div>
-
-            {showWireInspector ? (
-              <div className="mt-2.5 space-y-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setWireTab("wire")}
-                    aria-pressed={wireTab === "wire"}
-                    className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium border ${
-                      wireTab === "wire"
-                        ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
-                        : "border-(--ag-border-subtle) text-(--ag-text-secondary)"
-                    }`}
-                  >
-                    Wire ({wireSnapshot.messages.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setWireTab("data")}
-                    aria-pressed={wireTab === "data"}
-                    className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium border ${
-                      wireTab === "data"
-                        ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
-                        : "border-(--ag-border-subtle) text-(--ag-text-secondary)"
-                    }`}
-                  >
-                    Data Model
-                  </button>
-                  <span className="ml-auto rounded border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-1.5 py-0.5 font-mono text-[10px] text-(--ag-primary-text)">
-                    {activeMeta
-                      ? `${activeMeta.actualSource} · ${activeMeta.model}`
-                      : wireSnapshot.streamSource}
-                  </span>
-                </div>
-
-                {activeMeta ? (
-                  <div className="rounded border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-2 py-1 font-mono text-[10px] text-(--ag-text-secondary) flex flex-wrap items-center justify-between gap-1">
-                    <span>persona: {activeMeta.resolvedPersonaId}</span>
-                    <span>latency: {activeMeta.latencyMs}ms</span>
-                    {activeMeta.tokenUsage ? (
-                      <span>
-                        tokens: {activeMeta.tokenUsage.promptTokens}+
-                        {activeMeta.tokenUsage.completionTokens}
-                      </span>
-                    ) : null}
-                    {activeMeta.fallbackReason ? (
-                      <span className="text-amber-700 font-semibold">
-                        fallback: {activeMeta.fallbackReason}
-                      </span>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                <pre className="max-h-48 overflow-auto rounded border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2 text-[11px] font-mono text-(--ag-text-primary)">
-                  {JSON.stringify(
-                    wireTab === "wire"
-                      ? wireSnapshot.messages
-                      : (wireSnapshot.liveDataModel ?? {}),
-                    null,
-                    2,
-                  )}
-                </pre>
-              </div>
-            ) : null}
-          </div>
         </div>
       ) : null}
     </div>
