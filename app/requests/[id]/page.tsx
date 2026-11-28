@@ -138,7 +138,7 @@ async function RequestDetailContent({
                   className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3 text-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono font-semibold uppercase text-(--ag-primary-text)">
+                    <span className="font-mono font-semibold uppercase text-(--ag-text-primary)">
                       {entry.action}
                     </span>
                     <span className="font-mono text-[11px] text-(--ag-text-muted)">
