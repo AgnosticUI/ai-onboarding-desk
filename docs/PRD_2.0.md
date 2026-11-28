@@ -155,6 +155,6 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
 - [x] **Task 4.3:** Fix Dark Mode status pill contrast parity in `components/server/RequestLedger.tsx` and `app/requests/[id]/page.tsx`, and add `:not(:defined)` guards + reduced-motion-safe `surface-stream-enter` and throttled-stream control stagger animations in `app/globals.css`.
 
 ### Phase 5: Two-Tier CI/CD (`Playwright` + `@rlevin/uirig` + GitHub Actions)
-- [ ] **Task 5.1:** Install `@playwright/test` (`^1.55.0`) and `@rlevin/uirig` (`^0.4.3`), configure `playwright.config.ts`, and write broad behavioral sanity E2E journeys in `e2e/sanity.spec.ts` (hydration health, prompt auto-persona routing, sample autofill -> FACE -> Ledger -> approval flow, and dark mode/skin cookie persistence).
+- [x] **Task 5.1:** Install `@playwright/test` (`^1.55.0`) and `@rlevin/uirig` (`^0.4.3`), configure `playwright.config.ts`, and write broad behavioral sanity E2E journeys in `e2e/sanity.spec.ts` (hydration health, prompt auto-persona routing, sample autofill -> FACE -> Ledger -> approval flow, and dark mode/skin cookie persistence).
 - [ ] **Task 5.2:** Configure `uirig.config.json` and `package.json` scripts (`test:e2e`, `test:ui`, `test:ui:detail`) running `uirig check --auto-tokens --themes=light,dark --verbose` against `/` and `/requests/req_fte_1001`.
 - [ ] **Task 5.3:** Create `.github/workflows/ci.yml` running Tier 1 (`next typegen`, `typecheck`, `lint`, `test`, `build`) and Tier 2 (`test:e2e` + `test:ui`) with failure artifact uploads, and verify the entire suite locally.
