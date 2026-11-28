@@ -138,9 +138,6 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
 
 ### Phase 3: High-Impact Prompt UX, Sample Auto-Fill & Provider Telemetry UI
 - [x] **Task 3.1:** Upgrade `components/client/OverflowSettingsMenu.tsx` to replace OpenAI key input with a **Provider Selector** (`Google Gemini · Free Tier` vs `Groq · Free Tier`) + API key input (`AIza...` / `gsk_...`), direct links to Google AI Studio and Groq Console, and active provider/fallback badge inside the Wire Inspector.
-- [ ] **Task 3.2:** Upgrade `components/client/WireInspectorDrawer.tsx` with 3 tabs (**Wire Messages**, **Live `@path` Data Model**, **Telemetry & Governance** including fallback alerts) and mount it directly inside `AgentSurfaceIsland.tsx`.
-### Phase 3: High-Impact Prompt UX, Sample Auto-Fill & Provider Telemetry UI
-- [x] **Task 3.1:** Upgrade `components/client/OverflowSettingsMenu.tsx` to replace OpenAI key input with a **Provider Selector** (`Google Gemini · Free Tier` vs `Groq · Free Tier`) + API key input (`AIza...` / `gsk_...`), direct links to Google AI Studio and Groq Console, and active provider/fallback badge inside the Wire Inspector.
 - [x] **Task 3.2:** Upgrade `components/client/AgentSurfaceIsland.tsx` to:
   - Render **4 one-click scenario preset chips** above the prompt input that auto-switch persona, fill the prompt, and stream immediately.
   - Sync `selectedPersona` when `ag:meta.resolvedPersonaId` auto-routes from prompt text.
@@ -148,6 +145,7 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
   - Add a **"Fill Valid Sample"** action button next to **"Check FACE"** that populates valid persona sample values into the live A2UI data model.
   - Display a compact **Stream Source Pill** (`Built-in Compiler · Instant` | `Google Gemini · Free Tier` | `Groq · Free Tier` | `Built-in Fallback · <reason>`) beneath the prompt bar.
 - [x] **Task 3.3:** Update `components/client/WireInspectorDrawer.tsx` `streamSource` union type and run full verification gate (`pnpm test && pnpm typecheck && pnpm lint && pnpm build`).
+
 
 ### Phase 4: AgnosticUI Component Dogfooding, Dark Mode Parity, & Motion Polish
 - [x] **Task 4.1:** Create `components/client/OverflowSettingsMount.tsx` (`next/dynamic` with `ssr: false`) and refactor `components/client/OverflowSettingsMenu.tsx` to use native AgnosticUI React wrappers (`ReactIconButton`, `ReactButton`, `ReactToggle`, `ReactInput`), provider switcher (`Google Gemini (Free)` | `Groq (Free)`) with free-key helper links, and remove the duplicate inline inspector.
