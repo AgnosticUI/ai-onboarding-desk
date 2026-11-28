@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import catalogJson from '@agnosticui/a2ui-lit/catalog.json';
 import { cache } from 'react';
+import { PERSONA_METADATA, type OnboardingPersonaId } from '@/lib/validation';
 
 export interface AgnosticUICatalogSchema {
   protocolVersion: string;
@@ -55,6 +56,42 @@ const governanceBundle: CatalogGovernanceBundle = Object.freeze({
   skillMarkdown: rawSkillMarkdown,
 });
 
+const PERSONA_DATA_CONTRACTS: Readonly<Record<OnboardingPersonaId, readonly string[]>> =
+  Object.freeze({
+    fte: Object.freeze([
+      '`/fullName` (string, required): Full legal name',
+      '`/workEmail` (string email, required): Corporate email address',
+      '`/hardwareOs` (string enum: `"macos-arm64"` | `"linux-ubuntu"` | `"windows-11"`, required)',
+      '`/benefitsTier` (string enum: `"standard-plus"` | `"family-premier"` | `"global-eor"`, required)',
+      '`/provisionGithub` (boolean): Provision GitHub Enterprise seat',
+      '`/provisionSlack` (boolean): Auto-join engineering Slack channels',
+      '`/securityAccepted` (boolean, required): Information Security policy acknowledgment',
+    ]),
+    contractor: Object.freeze([
+      '`/contractorName` (string, required): Contractor full name',
+      '`/contactEmail` (string email, required): Contact email address',
+      '`/entityName` (string, required): Legal tax entity or LLC name',
+      '`/taxId` (string regex `^(\\d{2}-\\d{7}|\\d{3}-\\d{2}-\\d{4})$`, required, name `"taxId"`): EIN or SSN',
+      '`/weeklyHours` (number 5..40, required): Weekly hour cap',
+      '`/accessScope` (string enum: `"staging-readonly"` | `"staging-deploy"` | `"sandbox-repo"`): Least-privilege scope',
+      '`/ndaAccepted` (boolean, required): Mutual NDA acceptance',
+    ]),
+    vendor: Object.freeze([
+      '`/organizationName` (string, required): Vendor organization name',
+      '`/technicalContactEmail` (string email, required): Technical security contact email',
+      '`/sandboxScope` (string enum: `"webhooks:read_write"` | `"directory:read"` | `"audit:stream"`, required)',
+      '`/webhookUrl` (string https URL, required, name `"webhookUrl"`): HTTPS webhook callback URL',
+      '`/soc2Attested` (boolean, required): SOC2 Type II / ISO 27001 attestation',
+    ]),
+    'ops-policy': Object.freeze([
+      '`/policyOwnerEmail` (string email, required): Ops Admin approver email',
+      '`/targetPersona` (string enum: `"fte"` | `"contractor"` | `"vendor"`, required)',
+      '`/slaHours` (number 1..72, required): Approval SLA window in hours',
+      '`/requireDualApproval` (boolean): Require Security + Hiring Manager dual sign-off',
+      '`/policyNotes` (string min 6 chars, required): Policy rule description',
+    ]),
+  });
+
 /**
  * Per-request deduplicated loader for the AgnosticUI A2UI v1.0 catalog & SKILL.md.
  * Safe for Next.js 16 Cache Components prerendering (static JSON bundle + process.cwd() SKILL.md).
@@ -71,19 +108,36 @@ export function isAllowedCatalogComponent(componentName: string): boolean {
 }
 
 /**
- * Builds a deterministic system prompt grounded in the governed catalog and SKILL.md
- * for BYOK LLM streaming in Route Handlers.
+ * Builds a deterministic system prompt grounded in the governed catalog, SKILL.md,
+ * and optional persona-specific `@path` data model contract for BYOK LLM streaming.
  */
-export const getCatalogSystemPrompt = cache((): string => {
-  const bundle = getCatalogGovernance();
-  return [
-    bundle.skillMarkdown.trim(),
-    '',
-    '## Governed Catalog Enforcement',
-    `- Protocol Version: ${bundle.protocolVersion}`,
-    `- Catalog ID: ${bundle.catalogId}`,
-    `- Allowed Components (${bundle.componentCount}): ${bundle.componentNames.join(', ')}`,
-    `- Allowed Functions (${bundle.functionNames.length}): ${bundle.functionNames.join(', ')}`,
-    `- Instructions: ${bundle.instructions}`,
-  ].join('\n');
-});
+export const getCatalogSystemPrompt = cache(
+  (personaId?: OnboardingPersonaId): string => {
+    const bundle = getCatalogGovernance();
+    const lines: string[] = [
+      bundle.skillMarkdown.trim(),
+      '',
+      '## Governed Catalog Enforcement',
+      `- Protocol Version: ${bundle.protocolVersion}`,
+      `- Catalog ID: ${bundle.catalogId}`,
+      `- Allowed Components (${bundle.componentCount}): ${bundle.componentNames.join(', ')}`,
+      `- Allowed Functions (${bundle.functionNames.length}): ${bundle.functionNames.join(', ')}`,
+      `- Instructions: ${bundle.instructions}`,
+    ];
+
+    if (personaId) {
+      const persona = PERSONA_METADATA[personaId];
+      const fields = PERSONA_DATA_CONTRACTS[personaId];
+      lines.push(
+        '',
+        `## Target Persona Data Contract (${persona.label} · \`${persona.id}\`)`,
+        '- Root component MUST have `id: "root"` and conform strictly to catalog properties (`unevaluatedProperties: false`).',
+        '- Bind form controls using `{ "@path": "/<fieldKey>" }` matching these exact initialDataModel keys:',
+        ...fields.map((field) => `  - ${field}`),
+        `- Primary submit AgButton MUST include \`action: { event: { name: "submit_onboarding", context: { personaId: "${persona.id}" } } }\`.`
+      );
+    }
+
+    return lines.join('\n');
+  }
+);
