@@ -197,9 +197,12 @@ importers:
       '@agnosticui/a2ui-react':
         specifier: ^2.0.0-alpha.6
         version: 2.0.0-alpha.6(@a2ui/lit@0.15.0(signal-polyfill@0.2.3))(@a2ui/web_core@0.15.0)(@agnosticui/a2ui-lit@2.0.0-alpha.6(agnosticui-core@2.0.0-alpha.33(@types/react@19.3.3)(lit@3.3.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(svelte@5.59.2(@typescript-eslint/types@8.74.0))(vue@3.5.46(typescript@5.9.3)))(lit@3.3.3)(signal-polyfill@0.2.3))(@types/react@19.3.3)(agnosticui-core@2.0.0-alpha.33(@types/react@19.3.3)(lit@3.3.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(svelte@5.59.2(@typescript-eslint/types@8.74.0))(vue@3.5.46(typescript@5.9.3)))(lit@3.3.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@ai-sdk/openai':
-        specifier: ^4.0.125
-        version: 4.0.125(zod@4.6.7)
+      '@ai-sdk/google':
+        specifier: ^4.0.128
+        version: 4.0.128(zod@4.6.7)
+      '@ai-sdk/groq':
+        specifier: ^4.0.88
+        version: 4.0.88(zod@4.6.7)
       '@lit/react':
         specifier: ^1.0.8
         version: 1.0.8(@types/react@19.3.3)
@@ -286,8 +289,14 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/openai@4.0.125':
-    resolution: {integrity: sha512-YKYn8DVW8YbosdshXfPbcX9J1EORv72TMnw7eLn8i3uX7lHtW+/on5V8cfeGJYci0boDvxv7yD8J7vUovIwaOQ==}
+  '@ai-sdk/google@4.0.128':
+    resolution: {integrity: sha512-xMgegT/mkDBWBq2LipGTXdKsETYXaMv96zbMn/1PVkD3l40QEygMv3pTy4+YD54MRvm3YKrx4HtWQ4MHcBl7+g==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/groq@4.0.88':
+    resolution: {integrity: sha512-FoC/hpP1y3sIkiQsaSFUnonECDD9JL1PYR1q/zEyGdiFYG08EZp4TTlKiA1kGzQkbA21033ssUjCmaz3h++2BA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -2992,7 +3001,13 @@ snapshots:
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
-  '@ai-sdk/openai@4.0.125(zod@4.6.7)':
+  '@ai-sdk/google@4.0.128(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.39
+      '@ai-sdk/provider-utils': 5.0.85(zod@4.6.7)
+      zod: 4.6.7
+
+  '@ai-sdk/groq@4.0.88(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.39
       '@ai-sdk/provider-utils': 5.0.85(zod@4.6.7)
