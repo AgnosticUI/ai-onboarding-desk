@@ -8,8 +8,6 @@ interface AppHeaderProps {
   skinId: string;
 }
 
-const AGNOSTIC_A2UI_DOCS_URL = "https://agnosticui.com";
-
 export function AppHeader({ themeMode, skinId }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-(--ag-border-subtle) bg-(--ag-background-primary)/95 backdrop-blur">
@@ -25,14 +23,9 @@ export function AppHeader({ themeMode, skinId }: AppHeaderProps) {
             >
               A2
             </span>
-            <div className="min-w-0">
-              <span className="block truncate text-sm font-semibold tracking-tight sm:text-base">
-                AI Onboarding Desk
-              </span>
-              <p className="hidden md:block text-xs text-(--ag-text-muted) truncate">
-                A2UI v1.0 · ElementInternals FACE · Next.js 16 W.I.R.E.
-              </p>
-            </div>
+            <span className="truncate text-sm font-semibold leading-none tracking-tight sm:text-base">
+              AI Onboarding Desk
+            </span>
           </Link>
         </div>
 
@@ -40,15 +33,6 @@ export function AppHeader({ themeMode, skinId }: AppHeaderProps) {
           aria-label="Primary navigation"
           className="flex items-center gap-2 sm:gap-3"
         >
-          <a
-            href={AGNOSTIC_A2UI_DOCS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-2.5 py-1.5 text-xs font-medium text-(--ag-text-secondary) hover:text-(--ag-text-primary)"
-          >
-            AgnosticUI A2UI Docs &#8599;
-          </a>
-
           <WireInspectorDialogMount />
 
           <OverflowSettingsMount

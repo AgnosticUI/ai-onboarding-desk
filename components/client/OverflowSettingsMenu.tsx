@@ -23,6 +23,8 @@ export const BYOK_SESSION_STORAGE_KEY = "ag_onboarding_byok_key";
 export const THROTTLE_SESSION_STORAGE_KEY = "ag_onboarding_stream_throttle_50";
 export const BYOK_CHANGED_EVENT = "ag:byok-config-changed";
 
+const AGNOSTIC_A2UI_DOCS_URL = "https://agnosticui.com";
+
 interface OverflowSettingsMenuProps {
   initialThemeMode: ThemeMode;
   initialSkinId: string;
@@ -460,6 +462,20 @@ export function OverflowSettingsMenu({
               )}
             </p>
           </form>
+
+          <div className="mt-4 border-t border-(--ag-border-subtle) pt-3 flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider text-(--ag-text-muted)">
+              Documentation
+            </span>
+            <a
+              href={AGNOSTIC_A2UI_DOCS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-2.5 py-1 text-xs font-medium text-(--ag-text-primary) hover:border-(--ag-primary-border)"
+            >
+              AgnosticUI A2UI Docs &#8599;
+            </a>
+          </div>
         </div>
       ) : null}
     </div>
