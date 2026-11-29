@@ -68,12 +68,10 @@ const SSE_HEADERS = {
 
 const A2UI_SURFACE_OUTPUT_SCHEMA = jsonSchema<StructuredSurfacePayload>({
   type: 'object',
-  additionalProperties: false,
   required: ['createSurface', 'updateComponents', 'updateDataModel'],
   properties: {
     createSurface: {
       type: 'object',
-      additionalProperties: true,
       required: ['surfaceId'],
       properties: {
         surfaceId: { type: 'string' },
@@ -81,7 +79,6 @@ const A2UI_SURFACE_OUTPUT_SCHEMA = jsonSchema<StructuredSurfacePayload>({
     },
     updateComponents: {
       type: 'object',
-      additionalProperties: false,
       required: ['components'],
       properties: {
         components: {
@@ -89,7 +86,6 @@ const A2UI_SURFACE_OUTPUT_SCHEMA = jsonSchema<StructuredSurfacePayload>({
           minItems: 2,
           items: {
             type: 'object',
-            additionalProperties: true,
             required: ['id', 'component'],
             properties: {
               id: { type: 'string' },
@@ -101,12 +97,10 @@ const A2UI_SURFACE_OUTPUT_SCHEMA = jsonSchema<StructuredSurfacePayload>({
     },
     updateDataModel: {
       type: 'object',
-      additionalProperties: false,
       required: ['value'],
       properties: {
         value: {
           type: 'object',
-          additionalProperties: true,
         },
       },
     },
@@ -138,7 +132,19 @@ function classifyProviderError(error: unknown): Exclude<StreamFallbackReason, nu
     return 'rate_limited';
   }
 
-  return 'invalid_api_key';
+  if (
+    message.includes('api key') ||
+    message.includes('api_key') ||
+    message.includes('unauthorized') ||
+    message.includes('authentication') ||
+    message.includes('permission') ||
+    message.includes('401') ||
+    message.includes('403')
+  ) {
+    return 'invalid_api_key';
+  }
+
+  return 'schema_guard';
 }
 
 function sanitizeStructuredSurface(
@@ -205,7 +211,6 @@ function sanitizeStructuredSurface(
     },
   ];
 }
-
 function createDeterministicStream(
   resolvedPersonaId: OnboardingPersonaId,
   customPrompt: string | undefined,
@@ -288,11 +293,24 @@ function createByokStream(
             tokenUsage = null;
           }
         } else {
+          console.warn('[agent/route] BYOK output failed sanitizeStructuredSurface:', {
+            provider,
+            modelId,
+            resolvedPersonaId,
+          });
           actualSource = 'byok-fallback';
           fallbackReason = 'schema_guard';
           messagesToEmit = compilePersonaSurface(resolvedPersonaId, customPrompt);
         }
       } catch (error) {
+        console.error('[agent/route] BYOK stream error:', {
+          provider,
+          modelId,
+          resolvedPersonaId,
+          keyLength: apiKey.length,
+          keyPrefix: apiKey.slice(0, 4),
+          error,
+        });
         actualSource = 'byok-fallback';
         fallbackReason = classifyProviderError(error);
         messagesToEmit = compilePersonaSurface(resolvedPersonaId, customPrompt);
