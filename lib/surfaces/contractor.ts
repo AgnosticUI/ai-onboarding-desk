@@ -176,12 +176,16 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         required: true,
         checked: { '@path': '/ndaAccepted' },
       },
-      {
+            {
         id: 'contractor_submit_btn',
         component: 'AgButton',
         label: 'Submit Contractor Onboarding',
         variant: 'primary',
         shape: 'rounded',
+        disabled: {
+          '@call': 'not',
+          args: { value: { '@path': '/ndaAccepted' } },
+        },
         action: {
           event: {
             name: 'submit_onboarding',

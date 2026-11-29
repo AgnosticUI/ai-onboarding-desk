@@ -64,4 +64,37 @@ describe('lib/wizard-steps', () => {
       hardwareOs: 'macos-arm64',
     });
   });
+
+  it('binds disabled via @call "not" on Step 4 submit buttons for personas with obligatory policy checkboxes', () => {
+    const expectations: Array<{
+      personaId: 'fte' | 'contractor' | 'vendor' | 'ops-policy';
+      expectedPath: string | null;
+    }> = [
+      { personaId: 'fte', expectedPath: '/securityAccepted' },
+      { personaId: 'contractor', expectedPath: '/ndaAccepted' },
+      { personaId: 'vendor', expectedPath: '/soc2Attested' },
+      { personaId: 'ops-policy', expectedPath: null },
+    ];
+
+    for (const { personaId, expectedPath } of expectations) {
+      const baseMessages = compilePersonaSurface(personaId);
+      const step4 = buildStepProjectedMessages(baseMessages, personaId, 4);
+      const updateMsg = step4.find(
+        (m): m is UpdateComponentsMessage => 'updateComponents' in m
+      );
+      const submitBtn = updateMsg?.updateComponents.components.find(
+        (c) => c.component === 'AgButton'
+      );
+
+      expect(submitBtn).toBeDefined();
+      if (expectedPath) {
+        expect(submitBtn?.disabled).toEqual({
+          '@call': 'not',
+          args: { value: { '@path': expectedPath } },
+        });
+      } else {
+        expect(submitBtn?.disabled).toBeUndefined();
+      }
+    }
+  });
 });

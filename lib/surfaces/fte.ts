@@ -181,12 +181,16 @@ export function buildFteSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
           { start: 'Day 2 · 10:00', end: 'Engineering Architecture Walkthrough' },
         ],
       },
-      {
+            {
         id: 'fte_submit_btn',
         component: 'AgButton',
         label: 'Submit FTE Onboarding',
         variant: 'primary',
         shape: 'rounded',
+        disabled: {
+          '@call': 'not',
+          args: { value: { '@path': '/securityAccepted' } },
+        },
         action: {
           event: {
             name: 'submit_onboarding',

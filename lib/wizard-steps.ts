@@ -43,6 +43,15 @@ const STEP_COMPONENT_IDS: Readonly<
   }),
 });
 
+export const STEP4_POLICY_PATH_BY_PERSONA: Readonly<
+  Record<OnboardingPersonaId, string | null>
+> = Object.freeze({
+  fte: '/securityAccepted',
+  contractor: '/ndaAccepted',
+  vendor: '/soc2Attested',
+  'ops-policy': null,
+});
+
 export function buildStepProjectedMessages(
   wireFrames: readonly A2uiWireMessage[],
   personaId: OnboardingPersonaId,
@@ -141,7 +150,24 @@ export function buildStepProjectedMessages(
         comp.id.endsWith('_governance_alert_text');
 
       if (isAlwaysVisibleChrome || allowedStepIds.has(comp.id)) {
-        projectedComponents.push(comp);
+        const policyPath =
+          step === 4 ? STEP4_POLICY_PATH_BY_PERSONA[personaId] : null;
+        if (
+          step === 4 &&
+          comp.component === 'AgButton' &&
+          policyPath &&
+          comp.disabled === undefined
+        ) {
+          projectedComponents.push({
+            ...comp,
+            disabled: {
+              '@call': 'not',
+              args: { value: { '@path': policyPath } },
+            },
+          });
+        } else {
+          projectedComponents.push(comp);
+        }
       }
     }
 

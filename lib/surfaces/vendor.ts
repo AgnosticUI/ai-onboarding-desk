@@ -129,12 +129,16 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         required: true,
         checked: { '@path': '/soc2Attested' },
       },
-      {
+            {
         id: 'vendor_submit_btn',
         component: 'AgButton',
         label: 'Issue Sandbox Credentials',
         variant: 'primary',
         shape: 'rounded',
+        disabled: {
+          '@call': 'not',
+          args: { value: { '@path': '/soc2Attested' } },
+        },
         action: {
           event: {
             name: 'submit_onboarding',
