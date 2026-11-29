@@ -122,6 +122,17 @@ a2ui-surface ag-card[shadow] {
   overflow: visible;
 }
 
+/* Vertical rhythm for A2UI surface sections and vertical fieldset controls */
+a2ui-surface ag-card > :not(:first-child) {
+  display: block;
+  margin-block-start: var(--ag-space-3);
+}
+
+a2ui-surface ag-fieldset > :not(:first-child) {
+  display: block;
+  margin-block-start: var(--ag-space-3);
+}
+
 ag-tab {
   display: inline-flex;
   background-color: var(--ag-background-primary);

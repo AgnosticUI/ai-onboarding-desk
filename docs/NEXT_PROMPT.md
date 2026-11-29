@@ -1,18 +1,16 @@
-# Next Session Prompt — PRD v3.0 Phase 4: Docs, E2E & Full Verification
+# Project Status & Next Session Handoff (Post-PRD v3.0)
 
-## Context & Current State
-- **Completed & Verified (PRD v3.0 Phases 1–3, all 10 test files / 37 Vitest tests, `typegen`, `tsc`, `eslint`, and `next build` passing):**
-  - **Phase 1**: Promoted A2UI Wire Inspector to `AppHeader.tsx` via `WireInspectorDialogMount.tsx` (`ssr: false`) and `WireInspectorDialog.tsx` (`ReactDialog` subscribed to `ag:a2ui-wire-snapshot`).
-  - **Phase 2**: Added `validateWizardStep(step, personaId, dataModel)` in `lib/validation.ts` with unit tests in `__tests__/validation.test.ts`.
-  - **Phase 3**: Created `lib/wizard-steps.ts` (`buildStepProjectedMessages`) + `__tests__/wizard-steps.test.ts`, upgraded `components/client/AgentSurfaceIsland.tsx` into the 4-step guided wizard (`ReactTimeline` + gated `ReactCollapsible` sections + step-projected `<AgA2uiSurface>`), updated `app/page.tsx`, and removed obsolete `components/client/WireInspectorDrawer.tsx`.
+## Completed & Verified (PRD v3.0)
+- **4-Step Vertical Guided Onboarding Wizard (`components/client/AgentSurfaceIsland.tsx`, `lib/wizard-steps.ts`, `lib/validation.ts`)**:
+  - Horizontal `ReactTimeline` with `--ag-success` / `--ag-primary` circular markers (`slot="ag-marker"`), crisp step labels (`Persona`, `Identity`, `Provisioning`, `Review`), and 4 gated `ReactCollapsible` accordion steps.
+  - Strict forward validation gates (`validateWizardStep`), chunk-safe step component projection (`buildStepProjectedMessages`), Step-4-only submission gating, `shape="rounded"` buttons, and post-submission congratulatory `ReactAlert` with one-click reset.
+- **Portaled Header A2UI Wire Inspector Dialog (`components/client/WireInspectorDialog.tsx`, `components/client/WireInspectorDialogMount.tsx`, `components/server/AppHeader.tsx`)**:
+  - Portaled to `document.body` so `<ReactDialog>` centers cleanly in the viewport outside `<header>`'s `backdrop-blur` containing block.
+  - Displays live A2UI v1.0 JSONL frames, `@path` data model state, and `ag:meta` telemetry across all routes.
+- **Layout, Dark-Mode Contrast & Vertical Rhythm Polish (`app/page.tsx`, `app/globals.css`, `e2e/sanity.spec.ts`)**:
+  - Updated desktop grid to `lg:col-span-8` / `lg:col-span-4`, moved `@agnosticui/a2ui-react` pill badge flush right with the page heading, added `--ag-space-3` vertical rhythm inside `<a2ui-surface>`, enabled dropdown overflow on `a2ui-surface ag-card[shadow]`, and verified 0 violations across Vitest, Playwright E2E, and all 9 `@rlevin/uirig` multi-theme engines.
 
-## Next Task: Complete PRD v3.0 Phase 4 (`README.md`, `e2e/sanity.spec.ts`, & Full CI Verification)
-1. **Update `e2e/sanity.spec.ts`**:
-   - Cover the 4-step vertical guided wizard flow (Step 1 preset/persona selection → Step 2 forward validation gate & identity fields → Step 3 provisioning fields → Step 4 live summary, attestation, and submit to audit ledger) plus opening the header **Wire Inspector** dialog.
-2. **Update `README.md`**:
-   - Update the W.I.R.E. architecture table, `WireInspectorDialogMount.tsx` SSR boundary documentation, and Mermaid sequence diagram for the 4-step guided wizard.
-3. **Run Full Verification Suite**:
-   - Run `pnpm typegen && pnpm lint && pnpm test && pnpm build && pnpm test:e2e && pnpm test:ui:ci` and check off Phase 4 in `docs/PRD_3.0.md`.
-
-## Next Step
-Start by inspecting `e2e/sanity.spec.ts` and `README.md` via a single read-only discovery command so we can update `e2e/sanity.spec.ts` first, verify `pnpm test:e2e` and `pnpm test:ui:ci`, and then update `README.md`.
+## Potential Next Enhancements
+- **Inline Validation & Field-Level Hints**: Surface per-field validation badges directly inside Steps 2 and 3 when `validateWizardStep` flags missing or malformed values.
+- **Audit Ledger Filtering & Search**: Add persona/status filter pills to `RequestLedger.tsx` on `/` for large audit histories.
+- **Additional E2E Coverage**: Add a Playwright test exercising the post-submission `Start Another Request` wizard reset flow and custom BYOK fallback banner dismissal.
