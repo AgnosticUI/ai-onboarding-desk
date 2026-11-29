@@ -117,17 +117,16 @@ Each persona's A2UI component tree (`lib/surfaces/{fte,contractor,vendor,ops-pol
 
 ## 5. Iterative Implementation Plan (One File at a Time)
 
-- [ ] **Phase 1 — Header Wire Inspector Dialog (`WireInspectorDialog.tsx` -> `WireInspectorDialogMount.tsx` -> `AppHeader.tsx`):**
-  - Build `WireInspectorDialog.tsx` using `ReactDialog` (`open`, `onOpenChange`, `heading`, `showCloseButton`) listening to `ag:a2ui-wire-snapshot`.
-  - Wrap in `WireInspectorDialogMount.tsx` (`ssr: false`) and mount in `AppHeader.tsx` in place of `/#audit-ledger`.
-  - Verify build & tests pass before touching the wizard.
-- [ ] **Phase 2 — Step-Level Validation Helpers (`lib/validation.ts`):**
-  - Add `validateWizardStep(step: 2 | 3 | 4, personaId: OnboardingPersonaId, dataModel: Record<string, unknown>)` reusing existing regex/field rules so forward gating is deterministic and unit-tested (`__tests__/validation.test.ts`).
-- [ ] **Phase 3 — Vertical Guided Wizard (`components/client/AgentSurfaceIsland.tsx`):**
-  - Pair a vertical `ReactTimeline` (`orientation="vertical"`) with 4 gated `ReactCollapsible` sections (`useChevron`, `bordered`).
-  - Project the active step's A2UI component subset into `<AgA2uiSurface>` while preserving the live `@path` data model across backward/forward transitions and supporting **Fill Valid Sample** at any step.
-  - Remove the old bottom `<WireInspectorDrawer />` call.
-- [ ] **Phase 4 — Documentation, E2E Update, & Full Verification (`README.md` + `e2e/sanity.spec.ts` + `pnpm verify`):**
-  - Update `README.md` (W.I.R.E. table, `WireInspectorDialogMount.tsx` SSR boundary notes, and Mermaid Diagram #2 for the 4-step vertical wizard).
-  - Update `e2e/sanity.spec.ts` for the 4-step wizard flow and header Wire Inspector dialog.
-  - Run `pnpm typegen && pnpm lint && pnpm test && pnpm build && pnpm test:e2e && pnpm test:ui:ci`.
+- [x] **Phase 1 — Header Wire Inspector Dialog (`WireInspectorDialog.tsx` -> `WireInspectorDialogMount.tsx` -> `AppHeader.tsx`):**
+  - Built `WireInspectorDialog.tsx` using `ReactDialog` (`open`, `onOpenChange`, `heading`, `showCloseButton`) listening to `ag:a2ui-wire-snapshot`.
+  - Wrapped in `WireInspectorDialogMount.tsx` (`ssr: false`) and mounted in `AppHeader.tsx`.
+  - Verified build & tests pass.
+- [x] **Phase 2 — Step-Level Validation Helpers (`lib/validation.ts`):**
+  - Added `validateWizardStep(step: 2 | 3 | 4, personaId: OnboardingPersonaId, dataModel: Record<string, unknown>)` reusing existing regex/field rules with unit tests in `__tests__/validation.test.ts`.
+- [x] **Phase 3 — Vertical Guided Wizard (`lib/wizard-steps.ts` + `components/client/AgentSurfaceIsland.tsx` + `app/page.tsx`):**
+  - Added pure step-projection helper `buildStepProjectedMessages` in `lib/wizard-steps.ts` with companion tests in `__tests__/wizard-steps.test.ts`.
+  - Upgraded `AgentSurfaceIsland.tsx` to a 4-step guided wizard (`ReactTimeline` + 4 gated `ReactCollapsible` sections) projecting step-filtered A2UI component subsets into `<AgA2uiSurface>` while preserving the live `@path` data model and removing `WireInspectorDrawer.tsx`.
+- [x] **Phase 4 — Documentation, E2E Update, & Full Verification (`README.md` + `e2e/sanity.spec.ts` + `pnpm verify`):**
+  - Updated `README.md` (W.I.R.E. table, `WireInspectorDialogMount.tsx` SSR boundary notes, and Mermaid Diagram #2 for the 4-step vertical wizard).
+  - Updated `e2e/sanity.spec.ts` for the 4-step wizard flow and header Wire Inspector dialog, and fixed dark-mode contrast on `ag-collapsible` and `ag-tabs`.
+  - Verified `pnpm typegen && pnpm lint && pnpm test && pnpm build && pnpm test:e2e && pnpm test:ui:ci` all pass with 0 violations.

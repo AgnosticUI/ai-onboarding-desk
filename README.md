@@ -1,118 +1,128 @@
-# AI Onboarding Desk
+# AI Onboarding Desk (`@agnosticui/a2ui-react` + Next.js 16)
 
-A generative Day-1 employee, contractor, vendor, and Ops policy onboarding workspace built on **Next.js 16 (App Router)**, **React 19**, **AgnosticUI A2UI v1.0 (`@agnosticui/a2ui-react`)**, and the **Vercel AI SDK (`@ai-sdk/google`)**.
-
-Rather than rendering static, one-size-fits-all forms, the desk streams governed declarative **A2UI v1.0** component trees over Server-Sent Events (`text/event-stream`), validates user input natively via **Form-Associated Custom Elements (`ElementInternals` / FACE)**, and commits validated records through **Next.js Server Actions** into a live server-rendered audit ledger.
+An enterprise **Day-1 Generative Onboarding Desk** demonstrating how to stream, render, validate, and audit **A2UI v1.0** generative user interfaces inside **Next.js 16 (App Router, Cache Components, Partial Prerendering, Server Actions)** using **`@agnosticui/a2ui-react`** and **`agnosticui-core`**.
 
 ---
 
-## Architecture: W.I.R.E. Primitives & Next.js 16 PPR
+## Core Capabilities
 
-### End-to-End Generative A2UI Flow
+- **4-Step Vertical Guided Wizard (`AgentSurfaceIsland.tsx` + `lib/wizard-steps.ts`)**:
+  - **Step 1 — Persona & Prompt Setup**: Choose one of 4 onboarding personas (`fte`, `contractor`, `vendor`, `ops-policy`), launch a one-click scenario preset, or tailor the surface via a custom AI prompt (`ReactTabs`).
+  - **Step 2 — Identity & Contact**: Renders only identity and contact controls inside `<AgA2uiSurface>` with forward step validation (`validateWizardStep(2, ...)`).
+  - **Step 3 — Provisioning & Scope**: Renders workstation, SLA, access scope, and integration controls while preserving Step 2 `@path` state.
+  - **Step 4 — Compliance & Final Review**: Displays a live `@path` data model summary, compliance attestation gate, and native ElementInternals FACE submit button.
+- **Header A2UI v1.0 Protocol Wire Inspector (`WireInspectorDialogMount.tsx` → `WireInspectorDialog.tsx`)**:
+  - Accessible from any route via the top header **Wire Inspector** button (`ReactDialog`), displaying live A2UI JSONL frames, the bound `@path` data model, and `ag:meta` telemetry without cluttering the main workspace.
+- **Four Onboarding Personas with Distinct A2UI Surfaces**:
+  1. **Full-Time Employee (`fte`)**: Legal name, work email, workstation OS, benefits tier, GitHub/Slack provisioning toggles, security policy attestation, and Day-1 timeline.
+  2. **External Contractor (`contractor`)**: Contractor legal identity, LLC/entity, EIN/tax ID, weekly hours cap (`<= 40`), access scope, and mutual NDA acceptance.
+  3. **Enterprise Vendor (`vendor`)**: Organization name, technical security contact, sandbox API scope, HTTPS webhook URL, and SOC 2 Type II attestation.
+  4. **Ops Policy Rule (`ops-policy`)**: Policy owner email, target persona, SLA hours (`1–72`), dual-approval governance switch, and operational rule rationale.
+- **SSE Streaming Endpoint (`/api/agent`) with Optional BYOK Google Gemini Support**:
+  - Streams valid A2UI v1.0 JSONL frames (`createSurface` → `updateComponents` → `updateDataModel`) over Server-Sent Events (`text/event-stream`).
+  - Runs **zero-config** out of the box via the deterministic built-in compiler, or accepts a user-supplied **Google Gemini** API key via the top-right `⋮` **Runtime Settings** dialog (`sessionStorage` only—never persisted to disk or database) with automatic schema-guarded fallback (`byok-fallback`).
+- **Dual-Layer Validation (Client FACE + Server Action)**:
+  - Client controls implement native **ElementInternals Form-Associated Custom Elements (FACE)** constraint validation inside `<AgA2uiSurface>`.
+  - Server submissions execute a Next.js 16 **Server Action** (`submitOnboardingAction`) that re-validates every field on the server before persisting to SQLite.
+- **Live SQLite Audit Ledger & Request Detail Workflow (`/requests/[id]`)**:
+  - Server-rendered **Live Audit Ledger** (`RequestLedger.tsx`) streamed via `<Suspense>` with instant `revalidatePath('/')` updates.
+  - Dedicated detail route (`/requests/[id]`) with an immutable compliance audit trail and secondary approval/rejection Server Action (`reviewOnboardingAction`).
+- **SSR-Safe Light/Dark Mode & Multi-Skin Theme System**:
+  - Supports `light` / `dark` modes and 4 built-in AgnosticUI skins (`default`, `ocean`, `emerald`, `sunset`) persisted via HTTP cookies (`ag_theme`, `ag_skin`) so SSR HTML matches client hydration with zero flash.
 
-#### 1. Zero-Config Deterministic & BYOK Gemini Streaming (`POST /api/agent`)
+---
+
+## Architecture & Request Flow
+
+### 1. Initial SSR + Partial Prerendering (`GET /`)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Browser
+    participant Layout as app/layout.tsx (RSC)
+    participant Page as app/page.tsx (RSC)
+    participant Compiler as lib/compiler.ts
+    participant Mount as AgentSurfaceMount.tsx (ssr: false)
+    participant Ledger as RequestLedger.tsx (RSC + Suspense)
+    participant DB as lib/db.ts (SQLite)
+
+    Browser->>Layout: GET / (cookies: ag_theme, ag_skin)
+    Layout-->>Browser: <html data-theme data-skin> + AppHeader (WireInspectorDialogMount)
+    Page->>Compiler: compilePersonaSurface("fte")
+    Compiler-->>Page: A2UI v1.0 initialMessages[]
+    Page-->>Browser: Immediate Shell + AgentSurfaceMount + Suspense Fallback
+    Page->>Ledger: Stream async <RequestLedger />
+    Ledger->>DB: listOnboardingRequests()
+    DB-->>Ledger: Seeded & persisted records
+    Ledger-->>Browser: Streamed Audit Ledger HTML
+```
+
+### 2. Runtime A2UI Streaming, 4-Step Wizard & Server Action Persistence
+
 ```mermaid
 sequenceDiagram
     autonumber
     actor User
-    participant UI as AgentSurfaceIsland<br/>(Client Leaf)
-    participant API as POST /api/agent<br/>(Route Handler)
-    participant SDK as Vercel AI SDK<br/>(@ai-sdk/google)
-    participant Guard as A2UI Catalog &<br/>Compiler Guard
-    participant Surface as <AgA2uiSurface><br/>(Lit + FACE)
+    participant Island as AgentSurfaceIsland.tsx (4-Step Wizard)
+    participant Header as WireInspectorDialog.tsx (Header)
+    participant AgentAPI as POST /api/agent (SSE)
+    participant Surface as <AgA2uiSurface> (FACE)
+    participant Action as submitOnboardingAction (Server Action)
+    participant DB as lib/db.ts (SQLite)
 
-    User->>UI: Click Scenario Preset or submit prompt
-    UI->>API: POST /api/agent { personaId, prompt } (+ optional x-ai-api-key)
-    API->>API: detectPersonaFromPrompt()
-
-    alt No BYOK key (Zero-Config Mode)
-        API->>Guard: compilePersonaSurface(resolvedPersonaId, prompt)
-    else Google Gemini BYOK Key Present
-        API->>SDK: streamText() + Output.object(A2UI_SURFACE_OUTPUT_SCHEMA)
-        SDK-->>API: Structured JSON surface
-        API->>Guard: sanitizeStructuredSurface() (UAX #31 IDs + Catalog Whitelist)
-        opt Invalid schema, rate limit, or bad key
-            Guard->>Guard: Fallback to compilePersonaSurface() + fallbackReason
-        end
-    end
-
-    API-->>UI: SSE: createSurface -> updateComponents -> updateDataModel -> ag:meta -> [DONE]
-    UI->>Surface: processMessages() (incremental Lit render)
-    Surface-->>User: Interactive AgnosticUI v2.0 surface rendered
+    User->>Island: Step 1: Select Persona / Preset or Submit Prompt
+    Island->>AgentAPI: POST { personaId, prompt } (+ optional x-ai-api-key)
+    AgentAPI-->>Island: SSE: event: meta (ag:meta)
+    AgentAPI-->>Island: SSE: createSurface -> updateComponents -> updateDataModel
+    Island-->>Header: CustomEvent("ag:a2ui-wire-snapshot", { messages, liveDataModel, meta })
+    User->>Island: Step 2 & Step 3: Fill Projected A2UI Controls + Next Step Gates
+    Island->>Island: validateWizardStep(2 | 3) + buildStepProjectedMessages()
+    User->>Surface: Step 4: Accept Attestation & Click Primary AgButton
+    Surface->>Surface: ElementInternals FACE validate(true)
+    Surface->>Action: onAction -> submitOnboardingAction(personaId, dataModel)
+    Action->>Action: validatePersonaSubmission() (Server Guard)
+    Action->>DB: createOnboardingRequest() + audit trail entry
+    Action->>Action: revalidatePath("/")
+    Action-->>Island: { ok: true, requestId }
 ```
 
-#### 2. Closed-Loop FACE Validation & Server Action Persistence
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User
-    participant Surface as <AgA2uiSurface><br/>(ElementInternals)
-    participant UI as AgentSurfaceIsland
-    participant Action as submitOnboardingAction<br/>("use server")
-    participant Store as lib/store.ts &<br/>RequestLedger (RSC)
+---
 
-    User->>Surface: Complete fields & click Submit
-    Surface->>Surface: validate(true) -> ElementInternals.reportValidity()
-    Surface->>UI: onAction(getDataModel())
-    UI->>Action: submitOnboardingAction(personaId, dataModel)
-    Action->>Action: validatePersonaSubmission() (independent server check)
-    Action->>Store: Append record + immutable audit trail & revalidatePath('/')
-    Action-->>UI: { ok: true, requestId }
-    UI-->>User: Render "Open Audit Record ->" link & updated RSC ledger
-```
+## W.I.R.E. Architecture Breakdown
 
-The application enforces strict server/client boundaries across Next.js 16's four architectural primitives (**W**rite, **I**nteract, **R**ead, **E**xpose) with **Cache Components** and **Partial Prerendering (`cacheComponents: true`)** enabled:
-
-| Primitive | Files | Responsibility |
+| Layer | Files | Responsibility |
 | :--- | :--- | :--- |
-| **W — Write** | `app/actions/onboarding.ts`<br>`app/actions/preferences.ts` | `"use server"` Server Actions that independently validate untrusted payloads (`validatePersonaSubmission`), persist records & immutable audit entries, update skin/theme cookies, and call `revalidatePath('/')` + `revalidatePath('/requests/[id]')`. |
-| **I — Interact** | `components/client/AgentSurfaceIsland.tsx`<br>`components/client/RequestReviewPanel.tsx`<br>`components/client/WireInspectorDrawer.tsx`<br>`components/client/OverflowSettingsMenu.tsx`<br>`components/client/ThemeHtmlSync.tsx` | Minimal `"use client"` leaf islands loaded via `next/dynamic(..., { ssr: false })` mounts (`AgentSurfaceMount`, `RequestReviewMount`, `OverflowSettingsMount`) for `<AgA2uiSurface>`, incremental SSE stream ingestion, native `ElementInternals` FACE validation, live A2UI wire/telemetry inspection, and `<html>`-level theme & skin synchronization across 29 AgnosticUI themes. |
-| **R — Read** | `app/layout.tsx`<br>`app/page.tsx`<br>`app/requests/[id]/page.tsx`<br>`components/server/RequestLedger.tsx`<br>`components/server/AppHeader.tsx` | Async React Server Components reading cookies, compiling initial A2UI v1.0 surfaces on the server, and streaming dynamic ledger/request views inside `<Suspense>` boundaries. |
-| **E — Expose** | `app/api/agent/route.ts` | Streaming `POST` Route Handler emitting spec-compliant A2UI v1.0 JSONL frames (`createSurface` -> `updateComponents` -> `updateDataModel` -> `ag:meta` -> `[DONE]`) over `text/event-stream` using either the intent-aware deterministic compiler or optional free-tier BYOK Vercel AI SDK `streamText` + `Output.object` (`gemini-3.8-flash`). |
+| **W** — Wire & Schema Governance | `lib/compiler.ts`, `lib/surfaces/*.ts`, `lib/wizard-steps.ts`, `lib/sse-client.ts`, `app/api/agent/route.ts` | Compiles persona surfaces, partitions components across wizard Steps 2–4, validates BYOK LLM frames against the A2UI v1.0 catalog, and streams SSE JSONL frames. |
+| **I** — Isolated Client Islands | `components/client/AgentSurfaceMount.tsx`, `components/client/AgentSurfaceIsland.tsx`, `components/client/WireInspectorDialogMount.tsx`, `components/client/WireInspectorDialog.tsx`, `components/client/OverflowSettingsMount.tsx`, `components/client/OverflowSettingsMenu.tsx` | Isolates `@lit/react` and `@agnosticui/a2ui-react` web components behind `next/dynamic(..., { ssr: false })` boundaries so server components never touch browser `HTMLElement` globals. |
+| **R** — Resilient Server Components | `app/layout.tsx`, `app/page.tsx`, `app/requests/[id]/page.tsx`, `components/server/AppHeader.tsx`, `components/server/RequestLedger.tsx` | Reads theme/skin cookies on the server, compiles initial A2UI payloads, streams the SQLite audit ledger via `<Suspense>`, and renders request detail views. |
+| **E** — End-to-End Mutations & Persistence | `app/actions/onboarding.ts`, `lib/validation.ts`, `lib/db.ts`, `components/client/ReviewDecisionMount.tsx`, `components/client/ReviewDecisionForm.tsx` | Enforces step-level and full-payload validation, executes Server Actions for submission and compliance review, writes audit events to SQLite (`node:sqlite`), and revalidates cached views. |
 
 ---
 
-## Web Components + Next.js 16 SSR Strategy
-
-Integrating Lit-based Form-Associated Custom Elements (`@agnosticui/a2ui-react` & `agnosticui-core`) inside a Next.js 16 App Router application solves three core SSR/hydration constraints:
-
-1. **Preventing `HTMLElement is not defined` during Node.js Prerendering:**
-   `AgentSurfaceMount.tsx`, `RequestReviewMount.tsx`, and `OverflowSettingsMount.tsx` wrap the custom-element islands via `next/dynamic(..., { ssr: false, loading: ... })` so Lit class definitions execute exclusively in the browser while SSR emits matched-height skeleton fallbacks.
-2. **Zero-FOUC / Zero-CLS Protection (`:not(:defined)` & `<html>` Token Scoping):**
-   `app/globals.css` defines layout geometry rules on `a2ui-surface:not(:defined)` and `ag-*:not(:defined)` alongside `agnosticui-core` token stylesheets (`tokens.css` & `tokens-dark.css`) in `app/layout.tsx`, with `data-theme="dark"` and `data-skin` scoped cleanly on `<html>`.
-3. **Closed-Loop FACE + Server Validation:**
-   Client-side submission triggers `useA2uiSurface({ validateOnAction: true })` (`ElementInternals.reportValidity()`), while `submitOnboardingAction` re-validates every persona schema (`fte`, `contractor`, `vendor`, `ops-policy`) on the server before writing to `lib/store.ts`.
-
----
-
-## Personas & Generative Surfaces
-
-- **Full-Time Employee (FTE):** Workstation OS (`AgSelectionButtonGroup`), benefits tier (`AgCombobox`), GitHub/Slack provisioning toggles (`AgToggle`), security policy gate (`AgCheckbox`), and Week-1 schedule (`AgTimeline`).
-- **External Contractor:** W-9 / EIN regex validation (`AgInput`), weekly hour cap slider (`AgSlider`), least-privilege scope (`AgCombobox`), compliance notice (`AgAlert`), and Mutual NDA gate (`AgCheckbox`).
-- **Enterprise Vendor / Partner:** API sandbox scope (`AgCombobox`), HTTPS webhook callback URL (`AgInput type="url"`), and SOC2 Type II attestation gate (`AgCheckbox`).
-- **Hiring Manager / Ops Admin:** Cohort SLA window (`AgSlider`), dual-approval policy toggle (`AgToggle`), and `/requests/[id]` FACE-validated approval/rejection workflow (`ReactFieldset`, `ReactInput`, `ReactButton`).
-
----
-
-## Getting Started & Verification
-
-**Prerequisites:** Node.js v22+ and [pnpm v12](https://pnpm.io) (pinned via `packageManager` in `package.json`).
+## Quickstart
 
 ```bash
-# Install dependencies
+# 1. Install dependencies
 pnpm install
 
-# Tier 1: Typegen, TypeScript, ESLint, Vitest unit/integration tests, and production PPR build
-pnpm typegen && pnpm lint && pnpm test && pnpm build
+# 2. Run unit & integration tests (Vitest)
+pnpm test
 
-# Tier 2: Playwright behavioral E2E tests
+# 3. Generate Next.js route types, lint, and build production bundle
+pnpm typegen && pnpm lint && pnpm build
+
+# 4. Run Playwright end-to-end tests
 pnpm test:e2e
 
-# Tier 2: @rlevin/uirig multi-theme contrast, dark-mode, and DOM audits (requires server on :3000)
-pnpm test:ui && pnpm test:ui:detail
+# 5. Run @rlevin/uirig multi-theme contrast, dark-mode, and DOM audits
+pnpm test:ui:ci
+```
 
-# Start local development server
+Start the local development server:
+
+```bash
 pnpm dev
 ```
 
-Open `http://localhost:3000`. The desk works **zero-config** out of the box via the intent-aware deterministic wire compiler (including 4 one-click scenario preset chips and a **Fill Valid Sample** helper), or you can open the header overflow menu (`⋮`) to switch between **29 AgnosticUI skins**, toggle **dark mode**, throttle stream speed to **50%**, or supply an optional session-scoped free-tier **Google Gemini** (`AIza...`) API key for live Vercel AI SDK structured streaming.
+Open [http://localhost:3000](http://localhost:3000).

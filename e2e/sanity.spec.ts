@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('AI Onboarding Desk · Broad Behavioral Sanity E2E', () => {
-  test('hydrates AgnosticUI custom elements cleanly with zero console or page errors', async ({
+test.describe('AI Onboarding Desk · 4-Step Guided Wizard & Wire Inspector E2E', () => {
+  test('hydrates AgnosticUI custom elements cleanly and opens the header Wire Inspector dialog', async ({
     page,
   }) => {
     const pageErrors: string[] = [];
@@ -20,65 +20,102 @@ test.describe('AI Onboarding Desk · Broad Behavioral Sanity E2E', () => {
 
     await page.waitForFunction(() => {
       return Boolean(
-        customElements.get('a2ui-surface') && customElements.get('ag-card')
+        customElements.get('ag-timeline') &&
+          customElements.get('ag-collapsible') &&
+          customElements.get('ag-dialog')
       );
     });
 
-    await expect(page.locator('a2ui-surface ag-card')).toBeVisible();
+    const wireInspectorBtn = page.getByRole('button', {
+      name: /Open A2UI Wire Inspector/i,
+    });
+    await expect(wireInspectorBtn).toBeVisible();
+    await wireInspectorBtn.click();
+
+    const wireDialogHost = page.locator('ag-dialog').filter({
+      hasText: 'A2UI v1.0 Protocol Wire Inspector',
+    });
+    await expect(wireDialogHost).toBeVisible();
+    await expect(wireDialogHost).toContainText('createSurface');
+
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
 
-  test('auto-routes persona intent from prompt text and supports one-click scenario presets', async ({
+  test('auto-routes persona intent from Mode B prompt and advances to Step 2 via Scenario Presets', async ({
     page,
   }) => {
     await page.goto('/');
 
     const fteButton = page.getByRole('button', { name: /Full-Time Employee/i });
-    const contractorButton = page.getByRole('button', {
-      name: /External Contractor/i,
-    });
-    const vendorButton = page.getByRole('button', {
-      name: /Enterprise Vendor/i,
-    });
-
     await expect(fteButton).toHaveAttribute('aria-pressed', 'true');
 
+    // Switch to Mode B: Custom AI Prompt
+    await page.getByRole('tab', { name: /Mode B: Custom AI Prompt/i }).click();
     await page
       .getByLabel(/Tailor Generative Surface/i)
       .fill('20h/wk security contractor compliance check');
-    await page.getByRole('button', { name: 'Stream Surface' }).click();
+    await page.getByRole('button', { name: /Stream Surface/i }).click();
 
-    await expect(contractorButton).toHaveAttribute('aria-pressed', 'true');
+    // Advances to Step 2 and renders External Contractor surface
+    await expect(page.locator('a2ui-surface ag-card')).toBeVisible();
     await expect(page.locator('a2ui-surface ag-card')).toContainText(
       'External Contractor'
     );
 
+    // Jump back to Step 1, switch back to Mode A tab, and click a Scenario Preset
+    await page
+      .getByRole('button', { name: /1\s*Persona & Prompt/i })
+      .first()
+      .click();
+    await page
+      .getByRole('tab', { name: /Mode A: Role & Scenario Presets/i })
+      .click();
     await page
       .getByRole('button', { name: 'SOC2 Webhook Vendor Partner' })
       .click();
 
-    await expect(vendorButton).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('a2ui-surface ag-card')).toContainText(
       'Enterprise Vendor'
     );
   });
 
-  test('enforces FACE validation, fills valid sample data, persists to Audit Ledger, and approves on detail route', async ({
+  test('enforces step validation gates, fills valid sample data across Steps 1-4, persists to Audit Ledger, and approves on detail route', async ({
     page,
   }) => {
     await page.goto('/');
 
-    await page.getByRole('button', { name: 'Check FACE' }).click();
+    // Step 1 -> Step 2
+    await page
+      .getByRole('button', { name: /Next: Identity & Contact/i })
+      .click();
+    await expect(page.locator('a2ui-surface ag-card')).toBeVisible();
+
+    // Attempt Step 2 -> Step 3 with empty required identity fields (must block)
+    await page
+      .getByRole('button', { name: /Next: Provisioning & Scope/i })
+      .click();
     await expect(
-      page.getByRole('status').filter({ hasText: /FACE validation flagged/i })
+      page.getByText(/Please fix the following before continuing/i)
     ).toBeVisible();
 
+    // Fill valid sample data and advance Step 2 -> Step 3 -> Step 4
     await page.getByRole('button', { name: 'Fill Valid Sample' }).click();
+    await expect(page.locator('a2ui-surface ag-input input').first()).toHaveValue(
+      'Ada Lovelace'
+    );
+
+    await page
+      .getByRole('button', { name: /Next: Provisioning & Scope/i })
+      .click();
+    await page
+      .getByRole('button', { name: /Next: Compliance & Review/i })
+      .click();
+
+    // Step 4 shows Live Data Model Summary and submits via A2UI surface button
+    await expect(page.getByText(/Live Data Model Summary/i)).toBeVisible();
     await expect(
-      page
-        .getByRole('status')
-        .filter({ hasText: /Populated valid FTE sample values/i })
+      page.locator('dd').filter({ hasText: 'Ada Lovelace' }).first()
     ).toBeVisible();
 
     await page.locator('a2ui-surface ag-button').first().click();
