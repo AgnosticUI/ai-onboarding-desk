@@ -148,13 +148,12 @@ describe('app/api/agent/route.ts SSE endpoint', () => {
           google: {
             structuredOutputs: false,
             thinkingConfig: {
-              thinkingBudget: 0,
+              thinkingLevel: 'minimal',
             },
           },
         },
       })
     );
-
 
     const dataLines = parseSseLines(await res.text());
     expect(dataLines).toHaveLength(5);

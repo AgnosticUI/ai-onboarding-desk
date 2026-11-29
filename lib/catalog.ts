@@ -108,6 +108,39 @@ export function isAllowedCatalogComponent(componentName: string): boolean {
 }
 
 /**
+ * Validates that every key on an LLM-generated component object (`id` + catalog properties)
+ * is explicitly allowed by `catalog.json` (`unevaluatedProperties: false`), preventing
+ * unrecognized props like `pattern` on `AgInput` from reaching the client renderer.
+ */
+export function validateCatalogComponent(
+  component: Record<string, unknown>
+): boolean {
+  const tag = component.component;
+  if (typeof tag !== 'string' || !allowedComponents.has(tag)) {
+    return false;
+  }
+
+  const schemaEntry = rawCatalog.components[tag];
+  if (!schemaEntry || typeof schemaEntry !== 'object') {
+    return false;
+  }
+
+  const propsRecord = schemaEntry.properties;
+  if (typeof propsRecord !== 'object' || propsRecord === null) {
+    return false;
+  }
+
+  const allowedKeys = new Set<string>(['id', ...Object.keys(propsRecord)]);
+  for (const key of Object.keys(component)) {
+    if (!allowedKeys.has(key)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
  * Builds a deterministic system prompt grounded in the governed catalog, SKILL.md,
  * and optional persona-specific `@path` data model contract for BYOK LLM streaming.
  */
@@ -131,7 +164,7 @@ export const getCatalogSystemPrompt = cache(
       lines.push(
         '',
         `## Target Persona Data Contract (${persona.label} · \`${persona.id}\`)`,
-        '- Root component MUST have `id: "root"` and conform strictly to catalog properties (`unevaluatedProperties: false`).',
+        '- Root component MUST have `id: "root"` and conform strictly to catalog properties (`unevaluatedProperties: false`; never invent keys like `pattern` on `AgInput` or `options` on `AgSelect`—use `AgCombobox` for option lists).',
         '- Bind form controls using `{ "@path": "/<fieldKey>" }` matching these exact initialDataModel keys:',
         ...fields.map((field) => `  - ${field}`),
         `- Primary submit AgButton MUST include \`action: { event: { name: "submit_onboarding", context: { personaId: "${persona.id}" } } }\`.`

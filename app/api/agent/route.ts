@@ -2,7 +2,11 @@ import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createGroq } from '@ai-sdk/groq';
 import { Output, jsonSchema, streamText } from 'ai';
 import { NextResponse } from 'next/server';
-import { getCatalogSystemPrompt, isAllowedCatalogComponent } from '@/lib/catalog';
+import {
+  getCatalogSystemPrompt,
+  isAllowedCatalogComponent,
+  validateCatalogComponent,
+} from '@/lib/catalog';
 import {
   A2UI_PROTOCOL_VERSION,
   AGNOSTIC_CATALOG_ID,
@@ -58,6 +62,7 @@ interface StructuredSurfacePayload {
 const GOOGLE_MODEL_ID = 'gemini-3.8-flash' as const;
 const GROQ_MODEL_ID = 'openai/gpt-oss-120b' as const;
 const BUILTIN_MODEL_ID = 'deterministic-compiler-v1' as const;
+const BYOK_STREAM_TIMEOUT_MS = 25_000;
 const UAX31_ID_REGEX = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 const SSE_HEADERS = {
@@ -143,7 +148,10 @@ function classifyProviderError(error: unknown): Exclude<StreamFallbackReason, nu
     message.includes('high demand') ||
     message.includes('unavailable') ||
     message.includes('overloaded') ||
-    message.includes('maxretriesexceeded')
+    message.includes('maxretriesexceeded') ||
+    message.includes('timeout') ||
+    message.includes('timed out') ||
+    message.includes('aborterror')
   ) {
     return 'rate_limited';
   }
@@ -162,7 +170,6 @@ function classifyProviderError(error: unknown): Exclude<StreamFallbackReason, nu
 
   return 'schema_guard';
 }
-
 
 function sanitizeStructuredSurface(
   raw: unknown
@@ -207,7 +214,9 @@ function sanitizeStructuredSurface(
   }
 
   let hasRoot = false;
-  const sanitizedComponents: A2uiComponentDef[] = intermediateComponents.map((comp) => {
+  const sanitizedComponents: A2uiComponentDef[] = [];
+
+  for (const comp of intermediateComponents) {
     const nextComp: Record<string, unknown> = { ...comp };
     if (nextComp.id === 'root') {
       hasRoot = true;
@@ -223,8 +232,11 @@ function sanitizeStructuredSurface(
       nextComp.child =
         idMap.get(nextComp.child) ?? normalizeUax31Id(nextComp.child) ?? nextComp.child;
     }
-    return nextComp as A2uiComponentDef;
-  });
+    if (!validateCatalogComponent(nextComp)) {
+      return null;
+    }
+    sanitizedComponents.push(nextComp as A2uiComponentDef);
+  }
 
   if (!hasRoot) {
     return null;
@@ -310,6 +322,11 @@ function createByokStream(
     'Respond ONLY with a valid JSON object matching { "createSurface": { "surfaceId": string }, "updateComponents": { "components": [...] }, "updateDataModel": { "value": { ... } } }.',
   ].join('\n');
 
+  const timeoutSignal = AbortSignal.timeout(BYOK_STREAM_TIMEOUT_MS);
+  const combinedSignal = abortSignal
+    ? AbortSignal.any([abortSignal, timeoutSignal])
+    : timeoutSignal;
+
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       let messagesToEmit: readonly A2uiWireMessage[] | null = null;
@@ -326,22 +343,26 @@ function createByokStream(
           prompt,
           output: Output.object({ schema: A2UI_SURFACE_OUTPUT_SCHEMA }),
           maxRetries: 1,
-          ...(provider === 'google'
-            ? {
-                providerOptions: {
+          providerOptions:
+            provider === 'groq'
+              ? {
+                  groq: {
+                    reasoningEffort: 'low',
+                    structuredOutputs: false,
+                  },
+                }
+              : {
                   google: {
                     structuredOutputs: false,
                     thinkingConfig: {
-                      thinkingBudget: 0,
+                      thinkingLevel: 'minimal',
                     },
                   },
                 },
-              }
-            : {}),
           onError({ error }) {
             streamError = error;
           },
-          abortSignal,
+          abortSignal: combinedSignal,
         });
 
         const structuredOutput = await result.output;
@@ -456,3 +477,4 @@ export async function POST(request: Request): Promise<Response> {
     headers: SSE_HEADERS,
   });
 }
+        
