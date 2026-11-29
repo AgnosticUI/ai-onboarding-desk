@@ -49,13 +49,6 @@ const PROVIDER_LINKS = {
     url: "https://aistudio.google.com",
     placeholder: "AIza...",
   },
-  groq: {
-    label: "Groq Console",
-    displayName: "Groq",
-    model: "openai/gpt-oss-120b",
-    url: "https://console.groq.com/home",
-    placeholder: "gsk_...",
-  },
 } as const;
 
 function readInitialSessionByok(): {
@@ -67,15 +60,12 @@ function readInitialSessionByok(): {
     return { provider: "google", key: "", slowStream: false };
   }
   try {
-    const savedProvider = window.sessionStorage.getItem(
-      BYOK_PROVIDER_SESSION_STORAGE_KEY,
-    );
     const savedKey =
       window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY)?.trim() ?? "";
     const slowStream =
       window.sessionStorage.getItem(THROTTLE_SESSION_STORAGE_KEY) === "1";
     return {
-      provider: savedProvider === "groq" ? "groq" : "google",
+      provider: "google",
       key: savedKey,
       slowStream,
     };
@@ -395,7 +385,7 @@ export function OverflowSettingsMenu({
             <div
               role="group"
               aria-label="BYOK LLM Provider"
-              className="grid grid-cols-2 gap-1.5"
+              className="grid grid-cols-1 gap-1.5"
             >
               <button
                 type="button"
@@ -408,18 +398,6 @@ export function OverflowSettingsMenu({
                 }`}
               >
                 Google Gemini (Free)
-              </button>
-              <button
-                type="button"
-                aria-pressed={byokProvider === "groq"}
-                onClick={() => handleProviderSelect("groq")}
-                className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
-                  byokProvider === "groq"
-                    ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
-                    : "border-(--ag-border-subtle) bg-(--ag-background-secondary) text-(--ag-text-secondary)"
-                }`}
-              >
-                Groq (Free)
               </button>
             </div>
 

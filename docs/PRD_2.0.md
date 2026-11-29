@@ -1,11 +1,11 @@
 # PRD v2.0: AI Onboarding Desk (`@agnosticui/a2ui-react` Showcase)
-**Stack:** Next.js 16 (App Router, RSC, Server Actions, Route Handlers, `cacheComponents`) · React 19 · TypeScript · `@agnosticui/a2ui-react` · Vercel AI SDK (`ai` v7, `@ai-sdk/google`, `@ai-sdk/groq`) · Playwright · `@rlevin/uirig`
+**Stack:** Next.js 16 (App Router, RSC, Server Actions, Route Handlers, `cacheComponents`) · React 19 · TypeScript · `@agnosticui/a2ui-react` · Vercel AI SDK (`ai` v7, `@ai-sdk/google`, · Playwright · `@rlevin/uirig`
 
 ---
 
 ## 1. Strategic Objectives & Public Showcase Goals
 1. **Official `@agnosticui/a2ui-react` Reference Demo:** Serve as the React counterpart to the Lit-based `a2ui-support-center-demo.netlify.app` linked in the Protocol & Catalog Metadata header of `https://www.agnosticui.com/docs/a2ui`.
-2. **Zero-Cost, Credit-Card-Free BYOK AI Experience:** Replace OpenAI with **Google Gemini (`@ai-sdk/google`)** and **Groq (`@ai-sdk/groq`)** so OSS contributors and visitors can test live LLM A2UI streaming using free-tier developer keys (`://google.com` and `://groq.com`), alongside a zero-config deterministic compiler.
+2. **Zero-Cost, Credit-Card-Free BYOK AI Experience:** Replace OpenAI with **Google Gemini (`@ai-sdk/google`)** so OSS contributors and visitors can test live LLM A2UI streaming using free-tier developer keys (`://google.com`), alongside a zero-config deterministic compiler.
 3. **Convincing Prompt-Driven Adaptation (With or Without an API Key):** Fix the confusing prompt bar by auto-detecting persona intent (automatically switching the active persona tab), dynamically adapting form fields/defaults in built-in mode, providing one-click scenario chips, and adding a two-click **Fill Sample** helper.
 4. **AgnosticUI Dogfooding & Motion Polish:** Strictly respect Next.js 16 SSR vs. `@lit/react` hydration boundaries while elevating UI polish, Dark Mode parity across all 29 skins, inline wire/telemetry inspection, and `prefers-reduced-motion`-safe choreography.
 5. **Two-Tier CI/CD Guardrails:** Pair broad behavioral **Playwright** E2E sanity tests with fine-grained **`@rlevin/uirig`** Web Component audits (`tokens`, `contrast`, `dark-mode`, `cls`, `dom`, `states`, `stress`) inside GitHub Actions.
@@ -25,18 +25,18 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
 
 ## 3. Feature Specifications & User Experience Mapping
 
-### Feature 3.1: Free-Tier Multi-Provider BYOK (`@ai-sdk/google` + `@ai-sdk/groq`) & Structured AI SDK Streaming
-* **Dependencies:** Remove `@ai-sdk/openai`; install `@ai-sdk/google` and `@ai-sdk/groq`.
+### Feature 3.1: Free-Tier Multi-Provider BYOK (`@ai-sdk/google` & Structured AI SDK Streaming
+* **Dependencies:** Remove `@ai-sdk/openai`; install `@ai-sdk/google`.
 * **User Flow:**
   1. User opens `⋮` **Workspace Preferences** -> **Optional Free BYOK AI Key**.
-  2. User selects provider: **Google Gemini (`gemini-3.8-flash`)** or **Groq (`openai/gpt-oss-120b`)**, sees direct links to obtain free keys without a credit card (`://google.com` / `://groq.com`), pastes their key (`AIza...` or `gsk_...`), and clicks **Apply** (persisted strictly in `window.sessionStorage`).
-  3. On stream submission, client sends `x-ai-provider` (`'google' | 'groq'`) and `x-ai-api-key` headers to `POST /api/agent` using an `AbortController` to cancel any in-flight stream if the user switches tabs rapidly.
+  2. User selects provider: **Google Gemini (`gemini-3.8-flash`)**, sees direct links to obtain free keys without a credit card (`://google.com`, pastes their key (`AIza...` or `gsk_...`), and clicks **Apply** (persisted strictly in `window.sessionStorage`).
+  3. On stream submission, client sends `x-ai-provider` (`'google') and `x-ai-api-key` headers to `POST /api/agent` using an `AbortController` to cancel any in-flight stream if the user switches tabs rapidly.
 * **Backend Pipeline (`app/api/agent/route.ts`):**
   * Inject persona-specific required `@path` field contracts into `getCatalogSystemPrompt(resolvedPersonaId)` so LLM-generated surfaces always align with `validatePersonaSubmission()`.
   * Use Vercel AI SDK `streamText` with `Output.object` (Zod schema enforcing `{ createSurface, updateComponents, updateDataModel }`) instead of fragile raw-text `\n` splitting.
   * Validate every component against `isAllowedCatalogComponent()` and enforce `AGNOSTIC_CATALOG_ID`.
   * Emit an explicit `ag:meta` SSE frame before `[DONE]` containing:
-    * `actualSource`: `'byok-google' | 'byok-groq' | 'built-in' | 'byok-fallback'`
+    * `actualSource`: 'built-in' | 'byok-fallback'`
     * `resolvedPersonaId`: `OnboardingPersonaId`
     * `model`: string
     * `fallbackReason`: `'invalid_api_key' | 'rate_limited' | 'schema_guard' | null`
@@ -100,7 +100,7 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
 ├── playwright.config.ts                  # NEW: Playwright config targeting production `next start`
 ├── uirig.config.json                     # NEW: @rlevin/uirig config (--auto-tokens, light/dark themes)
 ├── app/
-│   ├── api/agent/route.ts                # UPDATED: Gemini + Groq structured AI SDK, intent routing, ag:meta telemetry
+│   ├── api/agent/route.ts                # UPDATED: Gemini structured AI SDK, intent routing, ag:meta telemetry
 │   ├── globals.css                       # UPDATED: :not(:defined) additions + surface/stream motion keyframes
 │   └── requests/[id]/page.tsx            # UPDATED: Dark-mode-aware status pill contrast parity
 ├── components/
@@ -110,7 +110,7 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
 │   └── client/
 │       ├── AgentSurfaceIsland.tsx        # UPDATED: Auto-tab switch, scenario chips, Fill Sample, setCustomValidity, WireInspectorDrawer
 │       ├── OverflowSettingsMount.tsx     # NEW: next/dynamic ssr:false wrapper for AgnosticUI settings menu
-│       ├── OverflowSettingsMenu.tsx      # UPDATED: Native AgnosticUI React wrappers + Gemini/Groq BYOK switcher
+│       ├── OverflowSettingsMenu.tsx      # UPDATED: Native AgnosticUI React wrappers + Gemini BYOK 
 │       └── WireInspectorDrawer.tsx       # UPDATED: Active 3-tab drawer (Wire, Data Model, Telemetry/Fallback)
 └── lib/
     ├── catalog.ts                        # UPDATED: Persona-scoped @path schema enforcement in system prompt
@@ -130,25 +130,25 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
 - [x] **Task 1.2:** Upgrade `lib/surfaces/{fte,contractor,vendor,ops-policy}.ts` and `lib/compiler.ts` so `customPrompt` dynamically adapts initial `@path` data defaults and injects contextual `AgAlert` callouts in built-in mode + companion unit tests in `__tests__/compiler.test.ts`.
 - [x] **Task 1.3:** Fix the malformed seeded `webhookUrl` in `lib/store.ts` (`req_vnd_1003`) and verify existing store unit tests pass.
 
-### Phase 2: Free-Tier BYOK (`@ai-sdk/google` + `@ai-sdk/groq`) & Structured AI SDK Streaming
-- [x] **Task 2.1:** Remove `@ai-sdk/openai` and install `@ai-sdk/google` + `@ai-sdk/groq` in `package.json`.
+### Phase 2: Free-Tier BYOK (`@ai-sdk/google`) & Structured AI SDK Streaming
+- [x] **Task 2.1:** Remove `@ai-sdk/openai` and install `@ai-sdk/google` in `package.json`.
 - [x] **Task 2.2:** Update `lib/catalog.ts` (`getCatalogSystemPrompt(personaId)`) to inject the resolved persona's exact required `@path` field keys and types + update `__tests__/catalog.test.ts`.
-- [x] **Task 2.3:** Refactor `app/api/agent/route.ts` to support `x-ai-provider` (`google` | `groq`) + `x-ai-api-key`, structured Zod output streaming via Vercel AI SDK `streamText` + `Output.object`, intent-resolved persona routing, and explicit `ag:meta` telemetry/fallback frames + update `__tests__/agent-route.test.ts`.
+- [x] **Task 2.3:** Refactor `app/api/agent/route.ts` to support `x-ai-provider` (`google`) + `x-ai-api-key`, structured Zod output streaming via Vercel AI SDK `streamText` + `Output.object`, intent-resolved persona routing, and explicit `ag:meta` telemetry/fallback frames + update `__tests__/agent-route.test.ts`.
 - [x] **Task 2.4:** Update `lib/sse-client.ts` to extract `ag:meta` frames alongside A2UI wire messages + update `__tests__/sse-client.test.ts`.
 
 ### Phase 3: High-Impact Prompt UX, Sample Auto-Fill & Provider Telemetry UI
-- [x] **Task 3.1:** Upgrade `components/client/OverflowSettingsMenu.tsx` to replace OpenAI key input with a **Provider Selector** (`Google Gemini · Free Tier` vs `Groq · Free Tier`) + API key input (`AIza...` / `gsk_...`), direct links to Google AI Studio and Groq Console, and active provider/fallback badge inside the Wire Inspector.
+- [x] **Task 3.1:** Upgrade `components/client/OverflowSettingsMenu.tsx` to replace OpenAI key input with a **Provider Selector** (`Google Gemini · Free Tier` · Free Tier`) + API key input (`AIza...` / `gsk_...`), direct links to Google AI Studio Console, and active provider/fallback badge inside the Wire Inspector.
 - [x] **Task 3.2:** Upgrade `components/client/AgentSurfaceIsland.tsx` to:
   - Render **4 one-click scenario preset chips** above the prompt input that auto-switch persona, fill the prompt, and stream immediately.
   - Sync `selectedPersona` when `ag:meta.resolvedPersonaId` auto-routes from prompt text.
   - Send `x-ai-provider` and `x-ai-api-key` headers from `sessionStorage`.
   - Add a **"Fill Valid Sample"** action button next to **"Check FACE"** that populates valid persona sample values into the live A2UI data model.
-  - Display a compact **Stream Source Pill** (`Built-in Compiler · Instant` | `Google Gemini · Free Tier` | `Groq · Free Tier` | `Built-in Fallback · <reason>`) beneath the prompt bar.
+  - Display a compact **Stream Source Pill** (`Built-in Compiler · Instant` | `Google Gemini · Free Tier` | `Built-in Fallback · <reason>`) beneath the prompt bar.
 - [x] **Task 3.3:** Update `components/client/WireInspectorDrawer.tsx` `streamSource` union type and run full verification gate (`pnpm test && pnpm typecheck && pnpm lint && pnpm build`).
 
 
 ### Phase 4: AgnosticUI Component Dogfooding, Dark Mode Parity, & Motion Polish
-- [x] **Task 4.1:** Create `components/client/OverflowSettingsMount.tsx` (`next/dynamic` with `ssr: false`) and refactor `components/client/OverflowSettingsMenu.tsx` to use native AgnosticUI React wrappers (`ReactIconButton`, `ReactButton`, `ReactToggle`, `ReactInput`), provider switcher (`Google Gemini (Free)` | `Groq (Free)`) with free-key helper links, and remove the duplicate inline inspector.
+- [x] **Task 4.1:** Create `components/client/OverflowSettingsMount.tsx` (`next/dynamic` with `ssr: false`) and refactor `components/client/OverflowSettingsMenu.tsx` to use native AgnosticUI React wrappers (`ReactIconButton`, `ReactButton`, `ReactToggle`, `ReactInput`), provider switcher (`Google Gemini (Free)` with free-key helper links, and remove the duplicate inline inspector.
 - [x] **Task 4.2:** Update `components/server/AppHeader.tsx` (preserving pure RSC boundary with zero `@lit/react` imports) to include the `AgnosticUI A2UI Docs ↗` link, active engine indicator, and `OverflowSettingsMount`.
 - [x] **Task 4.3:** Fix Dark Mode status pill contrast parity in `components/server/RequestLedger.tsx` and `app/requests/[id]/page.tsx`, and add `:not(:defined)` guards + reduced-motion-safe `surface-stream-enter` and throttled-stream control stagger animations in `app/globals.css`.
 

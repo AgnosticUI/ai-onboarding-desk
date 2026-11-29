@@ -17,7 +17,6 @@ import type {
 } from "@/app/api/agent/route";
 import {
   BYOK_CHANGED_EVENT,
-  BYOK_PROVIDER_SESSION_STORAGE_KEY,
   BYOK_SESSION_STORAGE_KEY,
   THROTTLE_SESSION_STORAGE_KEY,
 } from "@/components/client/OverflowSettingsMenu";
@@ -72,10 +71,8 @@ function toSurfaceId(personaId: OnboardingPersonaId): string {
   return `onboarding_${personaId.replace(/[^A-Za-z0-9_]/g, "_")}_surface`;
 }
 
-function getProviderDisplayLabel(provider: ByokProviderId): string {
-  return provider === "groq"
-    ? "Groq · openai/gpt-oss-120b"
-    : "Google Gemini · gemini-3.8-flash";
+function getProviderDisplayLabel(): string {
+  return "Google Gemini · gemini-3.8-flash";
 }
 
 function getFallbackGuidance(
@@ -129,10 +126,9 @@ function formatStreamSourceBadge(
   }
 
   if (configuredByok.hasKey) {
-    const providerLabel = getProviderDisplayLabel(configuredByok.provider);
+    const providerLabel = getProviderDisplayLabel();
     const isActiveStream =
       meta?.actualSource === "byok-google" ||
-      meta?.actualSource === "byok-groq" ||
       streamSource.startsWith("byok-");
 
     return {
@@ -146,13 +142,6 @@ function formatStreamSourceBadge(
   if (meta?.actualSource === "byok-google") {
     return {
       label: `Google Gemini · ${meta.model}`,
-      variant: "info",
-    };
-  }
-
-  if (meta?.actualSource === "byok-groq") {
-    return {
-      label: `Groq · ${meta.model}`,
       variant: "info",
     };
   }
@@ -272,13 +261,10 @@ export function AgentSurfaceIsland({
   useEffect(() => {
     function readByokFromStorage() {
       try {
-        const savedProvider = window.sessionStorage.getItem(
-          BYOK_PROVIDER_SESSION_STORAGE_KEY,
-        );
         const savedKey =
           window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY)?.trim() ?? "";
         setConfiguredByok({
-          provider: savedProvider === "groq" ? "groq" : "google",
+          provider: "google",
           hasKey: savedKey.length > 0,
         });
       } catch {
@@ -294,7 +280,7 @@ export function AgentSurfaceIsland({
       setDismissedFallbackBanner(false);
       if (detail && typeof detail.hasKey === "boolean") {
         setConfiguredByok({
-          provider: detail.provider === "groq" ? "groq" : "google",
+          provider: "google",
           hasKey: detail.hasKey,
         });
         if (!detail.hasKey) {
@@ -338,10 +324,8 @@ export function AgentSurfaceIsland({
     try {
       byokKey =
         window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY)?.trim() ?? "";
-      const rawProvider = window.sessionStorage
-        .getItem(BYOK_PROVIDER_SESSION_STORAGE_KEY)
-        ?.trim();
-      byokProvider = rawProvider === "groq" ? "groq" : "google";
+
+      byokProvider = "google";
       throttle50 =
         window.sessionStorage.getItem(THROTTLE_SESSION_STORAGE_KEY) === "1";
     } catch {
@@ -523,11 +507,7 @@ export function AgentSurfaceIsland({
         ? "invalid_api_key"
         : null;
 
-  const activeFallbackModel =
-    streamMeta?.model ??
-    (configuredByok.provider === "groq"
-      ? "openai/gpt-oss-120b"
-      : "gemini-3.8-flash");
+  const activeFallbackModel = "gemini-3.8-flash";
 
   const fallbackGuidance =
     activeFallbackReason && !dismissedFallbackBanner

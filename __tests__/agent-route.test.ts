@@ -7,12 +7,6 @@ const createGoogleMock = vi.fn(
     return (modelId: string) => ({ provider: 'google', modelId });
   }
 );
-const createGroqMock = vi.fn(
-  (options?: { apiKey?: string }) => {
-    void options;
-    return (modelId: string) => ({ provider: 'groq', modelId });
-  }
-);
 
 vi.mock('ai', async () => {
   const actual = await vi.importActual('ai');
@@ -24,10 +18,6 @@ vi.mock('ai', async () => {
 
 vi.mock('@ai-sdk/google', () => ({
   createGoogleGenerativeAI: (options?: { apiKey?: string }) => createGoogleMock(options),
-}));
-
-vi.mock('@ai-sdk/groq', () => ({
-  createGroq: (options?: { apiKey?: string }) => createGroqMock(options),
 }));
 
 import { POST, type AgentStreamMeta } from '@/app/api/agent/route';
@@ -183,53 +173,6 @@ describe('app/api/agent/route.ts SSE endpoint', () => {
       promptTokens: 120,
       completionTokens: 85,
     });
-  });
-
-  it('streams via @ai-sdk/groq and emits explicit byok-fallback metadata when schema_guard or API errors occur', async () => {
-    streamTextMock.mockReturnValueOnce({
-      output: Promise.resolve({
-        createSurface: { surfaceId: 'bad_groq_surface' },
-        updateComponents: {
-          components: [{ id: 'root', component: 'DisallowedHtmlDiv' }],
-        },
-        updateDataModel: { value: {} },
-      }),
-      usage: Promise.resolve({ inputTokens: 50, outputTokens: 20 }),
-    });
-
-    const req = new Request('http://localhost/api/agent', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-ai-provider': 'groq',
-        'x-ai-api-key': 'gsk_test_groq_key',
-      },
-      body: JSON.stringify({
-        personaId: 'vendor',
-        prompt: 'Onboard SOC2 webhook vendor partner',
-      }),
-    });
-
-    const res = await POST(req);
-    expect(res.status).toBe(200);
-    expect(createGroqMock).toHaveBeenCalledWith({ apiKey: 'gsk_test_groq_key' });
-
-    const dataLines = parseSseLines(await res.text());
-    expect(dataLines).toHaveLength(5);
-
-    const [rawCreate, , , rawMeta, doneMarker] = dataLines;
-    expect(doneMarker).toBe('[DONE]');
-
-    const parsedCreate = JSON.parse(rawCreate) as {
-      createSurface: { surfaceId: string };
-    };
-    const parsedMeta = JSON.parse(rawMeta) as { 'ag:meta': AgentStreamMeta };
-
-    expect(parsedCreate.createSurface.surfaceId).toBe('onboarding_vendor_surface');
-    expect(parsedMeta['ag:meta'].actualSource).toBe('byok-fallback');
-    expect(parsedMeta['ag:meta'].model).toBe('openai/gpt-oss-120b');
-    expect(parsedMeta['ag:meta'].fallbackReason).toBe('schema_guard');
-    expect(parsedMeta['ag:meta'].resolvedPersonaId).toBe('vendor');
   });
 
   it('classifies transient 503 high-demand stream errors captured via onError as rate_limited', async () => {

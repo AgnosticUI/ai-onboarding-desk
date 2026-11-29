@@ -1,6 +1,5 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { createGroq } from '@ai-sdk/groq';
-import { Output, jsonSchema, streamText } from 'ai';
+import { APICallError, Output, jsonSchema, streamText, JSONParseError, NoObjectGeneratedError } from 'ai';
 import { NextResponse } from 'next/server';
 import {
   getCatalogSystemPrompt,
@@ -21,11 +20,10 @@ import {
   type OnboardingPersonaId,
 } from '@/lib/validation';
 
-export type ByokProviderId = 'google' | 'groq';
+export type ByokProviderId = 'google';
 
 export type StreamActualSource =
   | 'byok-google'
-  | 'byok-groq'
   | 'built-in'
   | 'byok-fallback';
 
@@ -60,7 +58,6 @@ interface StructuredSurfacePayload {
 }
 
 const GOOGLE_MODEL_ID = 'gemini-3.8-flash' as const;
-const GROQ_MODEL_ID = 'openai/gpt-oss-120b' as const;
 const BUILTIN_MODEL_ID = 'deterministic-compiler-v1' as const;
 const BYOK_STREAM_TIMEOUT_MS = 25_000;
 const UAX31_ID_REGEX = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -118,10 +115,6 @@ function encodeSseData(payload: string): Uint8Array {
   return new TextEncoder().encode(`data: ${payload}\n\n`);
 }
 
-function resolveByokProvider(headerValue: string | null): ByokProviderId {
-  return headerValue?.trim().toLowerCase() === 'groq' ? 'groq' : 'google';
-}
-
 function normalizeUax31Id(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
@@ -132,6 +125,15 @@ function normalizeUax31Id(raw: unknown): string | null {
 }
 
 function classifyProviderError(error: unknown): Exclude<StreamFallbackReason, null> {
+  if (APICallError.isInstance(error)) {
+    if (error.statusCode === 401 || error.statusCode === 403) {
+      return 'invalid_api_key';
+    }
+    if (error.statusCode === 429 || error.statusCode === 503) {
+      return 'rate_limited';
+    }
+  }
+
   const message =
     error instanceof Error
       ? `${error.name} ${error.message}`.toLowerCase()
@@ -301,18 +303,18 @@ function createDeterministicStream(
 }
 
 function createByokStream(
-  provider: ByokProviderId,
+  _provider: ByokProviderId,
   apiKey: string,
   resolvedPersonaId: OnboardingPersonaId,
   customPrompt: string | undefined,
   startedAt: number,
   abortSignal?: AbortSignal
 ): ReadableStream<Uint8Array> {
-  const modelId = provider === 'groq' ? GROQ_MODEL_ID : GOOGLE_MODEL_ID;
-  const languageModel =
-    provider === 'groq'
-      ? createGroq({ apiKey })(GROQ_MODEL_ID)
-      : createGoogleGenerativeAI({ apiKey })(GOOGLE_MODEL_ID);
+  const modelId = GOOGLE_MODEL_ID;
+  const cleanApiKey = apiKey.trim();
+  const languageModel = createGoogleGenerativeAI({ apiKey: cleanApiKey })(
+    GOOGLE_MODEL_ID
+  );
 
   const persona = PERSONA_METADATA[resolvedPersonaId];
   const prompt = [
@@ -330,8 +332,7 @@ function createByokStream(
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       let messagesToEmit: readonly A2uiWireMessage[] | null = null;
-      let actualSource: StreamActualSource =
-        provider === 'groq' ? 'byok-groq' : 'byok-google';
+      let actualSource: StreamActualSource = 'byok-google';
       let fallbackReason: StreamFallbackReason = null;
       let tokenUsage: AgentStreamMeta['tokenUsage'] = null;
       let streamError: unknown = null;
@@ -343,22 +344,14 @@ function createByokStream(
           prompt,
           output: Output.object({ schema: A2UI_SURFACE_OUTPUT_SCHEMA }),
           maxRetries: 1,
-          providerOptions:
-            provider === 'groq'
-              ? {
-                  groq: {
-                    reasoningEffort: 'low',
-                    structuredOutputs: false,
-                  },
-                }
-              : {
-                  google: {
-                    structuredOutputs: false,
-                    thinkingConfig: {
-                      thinkingLevel: 'minimal',
-                    },
-                  },
-                },
+          providerOptions: {
+            google: {
+              structuredOutputs: false,
+              thinkingConfig: {
+                thinkingLevel: 'minimal',
+              },
+            },
+          },
           onError({ error }) {
             streamError = error;
           },
@@ -388,13 +381,23 @@ function createByokStream(
         } else {
           actualSource = 'byok-fallback';
           fallbackReason = 'schema_guard';
-          messagesToEmit = compilePersonaSurface(resolvedPersonaId, customPrompt);
+          messagesToEmit = compilePersonaSurface(
+            resolvedPersonaId,
+            customPrompt
+          );
         }
       } catch (error) {
         const rootError = streamError ?? error;
         actualSource = 'byok-fallback';
-        fallbackReason = classifyProviderError(rootError);
-        messagesToEmit = compilePersonaSurface(resolvedPersonaId, customPrompt);
+        fallbackReason =
+          NoObjectGeneratedError.isInstance(rootError) ||
+          JSONParseError.isInstance(rootError)
+            ? 'schema_guard'
+            : classifyProviderError(rootError);
+        messagesToEmit = compilePersonaSurface(
+          resolvedPersonaId,
+          customPrompt
+        );
       }
 
       for (const message of messagesToEmit) {
@@ -423,7 +426,7 @@ function createByokStream(
  *
  * Resolves persona intent from `prompt` when present, supports zero-config deterministic
  * compilation by default, and streams structured objects via Vercel AI SDK `streamText` +
- * `Output.object` when `x-ai-api-key` (`google` | `groq`) is provided.
+ * `Output.object` when `x-ai-api-key` (`google`) is provided.
  */
 export async function POST(request: Request): Promise<Response> {
   const startedAt = Date.now();
@@ -459,7 +462,7 @@ export async function POST(request: Request): Promise<Response> {
     : record.personaId;
 
   const byokApiKey = request.headers.get('x-ai-api-key')?.trim();
-  const provider = resolveByokProvider(request.headers.get('x-ai-provider'));
+  const provider = 'google';
 
   const stream = byokApiKey
     ? createByokStream(

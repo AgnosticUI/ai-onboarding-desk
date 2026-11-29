@@ -1,6 +1,6 @@
 # AI Onboarding Desk
 
-A generative Day-1 employee, contractor, vendor, and Ops policy onboarding workspace built on **Next.js 16 (App Router)**, **React 19**, **AgnosticUI A2UI v1.0 (`@agnosticui/a2ui-react`)**, and the **Vercel AI SDK (`@ai-sdk/google` + `@ai-sdk/groq`)**.
+A generative Day-1 employee, contractor, vendor, and Ops policy onboarding workspace built on **Next.js 16 (App Router)**, **React 19**, **AgnosticUI A2UI v1.0 (`@agnosticui/a2ui-react`)**, and the **Vercel AI SDK (`@ai-sdk/google`)**.
 
 Rather than rendering static, one-size-fits-all forms, the desk streams governed declarative **A2UI v1.0** component trees over Server-Sent Events (`text/event-stream`), validates user input natively via **Form-Associated Custom Elements (`ElementInternals` / FACE)**, and commits validated records through **Next.js Server Actions** into a live server-rendered audit ledger.
 
@@ -15,7 +15,7 @@ The application enforces strict server/client boundaries across Next.js 16's fou
 | **W — Write** | `app/actions/onboarding.ts`<br>`app/actions/preferences.ts` | `"use server"` Server Actions that independently validate untrusted payloads (`validatePersonaSubmission`), persist records & immutable audit entries, update skin/theme cookies, and call `revalidatePath('/')` + `revalidatePath('/requests/[id]')`. |
 | **I — Interact** | `components/client/AgentSurfaceIsland.tsx`<br>`components/client/RequestReviewPanel.tsx`<br>`components/client/WireInspectorDrawer.tsx`<br>`components/client/OverflowSettingsMenu.tsx`<br>`components/client/ThemeHtmlSync.tsx` | Minimal `"use client"` leaf islands loaded via `next/dynamic(..., { ssr: false })` mounts (`AgentSurfaceMount`, `RequestReviewMount`, `OverflowSettingsMount`) for `<AgA2uiSurface>`, incremental SSE stream ingestion, native `ElementInternals` FACE validation, live A2UI wire/telemetry inspection, and `<html>`-level theme & skin synchronization across 29 AgnosticUI themes. |
 | **R — Read** | `app/layout.tsx`<br>`app/page.tsx`<br>`app/requests/[id]/page.tsx`<br>`components/server/RequestLedger.tsx`<br>`components/server/AppHeader.tsx` | Async React Server Components reading cookies, compiling initial A2UI v1.0 surfaces on the server, and streaming dynamic ledger/request views inside `<Suspense>` boundaries. |
-| **E — Expose** | `app/api/agent/route.ts` | Streaming `POST` Route Handler emitting spec-compliant A2UI v1.0 JSONL frames (`createSurface` -> `updateComponents` -> `updateDataModel` -> `ag:meta` -> `[DONE]`) over `text/event-stream` using either the intent-aware deterministic compiler or optional free-tier BYOK Vercel AI SDK `streamText` + `Output.object` (`gemini-3.8-flash` / `openai/gpt-oss-120b`). |
+| **E — Expose** | `app/api/agent/route.ts` | Streaming `POST` Route Handler emitting spec-compliant A2UI v1.0 JSONL frames (`createSurface` -> `updateComponents` -> `updateDataModel` -> `ag:meta` -> `[DONE]`) over `text/event-stream` using either the intent-aware deterministic compiler or optional free-tier BYOK Vercel AI SDK `streamText` + `Output.object` (`gemini-3.8-flash`). |
 
 ---
 
@@ -62,4 +62,4 @@ pnpm test:ui && pnpm test:ui:detail
 pnpm dev
 ```
 
-Open `http://localhost:3000`. The desk works **zero-config** out of the box via the intent-aware deterministic wire compiler (including 4 one-click scenario preset chips and a **Fill Valid Sample** helper), or you can open the header overflow menu (`⋮`) to switch between **29 AgnosticUI skins**, toggle **dark mode**, throttle stream speed to **50%**, or supply an optional session-scoped free-tier **Google Gemini** (`AIza...`) or **Groq** (`gsk_...`) API key for live Vercel AI SDK structured streaming.
+Open `http://localhost:3000`. The desk works **zero-config** out of the box via the intent-aware deterministic wire compiler (including 4 one-click scenario preset chips and a **Fill Valid Sample** helper), or you can open the header overflow menu (`⋮`) to switch between **29 AgnosticUI skins**, toggle **dark mode**, throttle stream speed to **50%**, or supply an optional session-scoped free-tier **Google Gemini** (`AIza...`) API key for live Vercel AI SDK structured streaming.
