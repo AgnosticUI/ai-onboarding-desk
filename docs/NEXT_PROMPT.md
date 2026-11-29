@@ -19,3 +19,6 @@ Follow `docs/PRD_3.0.md` step-by-step:
 
 ## Verification
 - Run `pnpm verify` (`typegen`, `lint`, `test`, `build`, `test:ui:ci`) and `pnpm test:e2e`, then update `docs/NEXT_PROMPT.md`.
+
+## Next Step
+Review `docs/PRD_3.0.md` and `docs/NEXT_PROMPT.md`. We are executing a directional UX pivot in **AI Onboarding Desk**—replacing the flat "goliath" single-card form with a refined TurboTax-style 4-step vertical guided wizard (`ReactTimeline` signpost rail + gated `ReactCollapsible` sections) and moving the A2UI Wire Inspector into a top-header `ReactDialog`. Empty placeholders `components/client/WireInspectorDialog.tsx` and `components/client/WireInspectorDialogMount.tsx` already exist on disk. Let's execute PRD v3.0 iteratively one verified file at a time, starting with Step 1 (`WireInspectorDialog.tsx`, `WireInspectorDialogMount.tsx`, and `components/server/AppHeader.tsx`).
