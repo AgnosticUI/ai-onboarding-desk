@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { OverflowSettingsMount } from "@/components/client/OverflowSettingsMount";
+import { WireInspectorDialogMount } from "@/components/client/WireInspectorDialogMount";
 import type { ThemeMode } from "@/lib/skins";
 
 interface AppHeaderProps {
@@ -7,7 +8,7 @@ interface AppHeaderProps {
   skinId: string;
 }
 
-const AGNOSTIC_A2UI_DOCS_URL = "https://www.agnosticui.com/";
+const AGNOSTIC_A2UI_DOCS_URL = "https://agnosticui.com";
 
 export function AppHeader({ themeMode, skinId }: AppHeaderProps) {
   return (
@@ -52,6 +53,8 @@ export function AppHeader({ themeMode, skinId }: AppHeaderProps) {
           >
             AgnosticUI A2UI Docs &#8599;
           </a>
+
+          <WireInspectorDialogMount />
 
           <Link
             href="/#audit-ledger"
