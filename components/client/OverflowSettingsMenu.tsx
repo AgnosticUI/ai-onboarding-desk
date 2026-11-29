@@ -43,12 +43,12 @@ const SKIN_GROUPS: readonly SkinGroup[] = [
 const PROVIDER_LINKS = {
   google: {
     label: "Google AI Studio",
-    url: ["https", "://://google.com"].join(""),
+    url: "https://aistudio.google.com",
     placeholder: "AIza...",
   },
   groq: {
     label: "Groq Console",
-    url: ["https", "://://groq.com"].join(""),
+    url: "https://console.groq.com/home",
     placeholder: "gsk_...",
   },
 } as const;
