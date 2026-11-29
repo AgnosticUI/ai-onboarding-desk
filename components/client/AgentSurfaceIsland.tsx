@@ -6,7 +6,6 @@ import {
   useA2uiSurface,
   type A2uiWireMessage,
 } from "@agnosticui/a2ui-react";
-import { WireInspectorDrawer } from "@/components/client/WireInspectorDrawer";
 import { ReactAlert, type ReactAlertProps } from "agnosticui-core/alert/react";
 import { ReactBadge, type ReactBadgeProps } from "agnosticui-core/badge/react";
 import Link from "next/link";
@@ -21,6 +20,7 @@ import {
   BYOK_SESSION_STORAGE_KEY,
   THROTTLE_SESSION_STORAGE_KEY,
 } from "@/components/client/OverflowSettingsMenu";
+import { WireInspectorDrawer } from "@/components/client/WireInspectorDrawer";
 import { parseSseChunkBuffer } from "@/lib/sse-client";
 import {
   PERSONA_LIST,
@@ -70,6 +70,36 @@ function pauseMs(ms: number): Promise<void> {
 
 function toSurfaceId(personaId: OnboardingPersonaId): string {
   return `onboarding_${personaId.replace(/[^A-Za-z0-9_]/g, "_")}_surface`;
+}
+
+function expandForProgressiveRender(
+  messages: readonly A2uiWireMessage[],
+): A2uiWireMessage[] {
+  const expanded: A2uiWireMessage[] = [];
+
+  for (const msg of messages) {
+    if (
+      "updateComponents" in msg &&
+      Array.isArray(msg.updateComponents?.components) &&
+      msg.updateComponents.components.length > 4
+    ) {
+      const { surfaceId, components } = msg.updateComponents;
+      const chunkSize = Math.max(2, Math.ceil(components.length / 4));
+      for (let i = 0; i < components.length; i += chunkSize) {
+        expanded.push({
+          ...msg,
+          updateComponents: {
+            surfaceId,
+            components: components.slice(i, i + chunkSize),
+          },
+        } as A2uiWireMessage);
+      }
+    } else {
+      expanded.push(msg);
+    }
+  }
+
+  return expanded;
 }
 
 function getProviderDisplayLabel(): string {
@@ -393,12 +423,14 @@ export function AgentSurfaceIsland({
         }
 
         if (parsed.messages.length !== 0) {
-          if (throttle50) {
-            await pauseMs(350);
+          const progressiveFrames = expandForProgressiveRender(parsed.messages);
+          const stepDelayMs = throttle50 ? 320 : 85;
+          for (const frame of progressiveFrames) {
+            await pauseMs(stepDelayMs);
+            accumulated.push(frame);
+            processMessages([frame]);
+            setWireFrames([...accumulated]);
           }
-          accumulated.push(...parsed.messages);
-          processMessages(parsed.messages);
-          setWireFrames([...accumulated]);
         }
 
         if (parsed.done) break;
@@ -628,25 +660,42 @@ export function AgentSurfaceIsland({
           </div>
         </div>
 
-        {streamMeta ? (
-          <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-(--ag-text-muted)">
-            <span>
-              Routed persona:{" "}
-              {PERSONA_METADATA[streamMeta.resolvedPersonaId].shortLabel}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-(--ag-text-secondary)">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+            <span className="font-semibold text-(--ag-text-primary)">
+              Example:
             </span>
-            <span>Latency: {streamMeta.latencyMs}ms</span>
-            {streamMeta.tokenUsage ? (
-              <span>
-                Tokens: {streamMeta.tokenUsage.promptTokens} in /{" "}
-                {streamMeta.tokenUsage.completionTokens} out
-              </span>
-            ) : null}
+            <span className="font-mono select-all">
+              {activeMeta.defaultPrompt}
+            </span>
+            <button
+              type="button"
+              disabled={isStreaming}
+              onClick={() => {
+                setActivePreset(null);
+                setCustomPrompt(activeMeta.defaultPrompt);
+              }}
+              className="cursor-pointer rounded border border-(--ag-border-subtle) bg-(--ag-background-primary) px-1.5 py-0.5 text-[10px] font-medium text-(--ag-primary-text) hover:bg-(--ag-primary-background) disabled:opacity-50"
+            >
+              Use example
+            </button>
           </div>
-        ) : null}
+
+          {streamMeta ? (
+            <div className="flex flex-wrap items-center gap-3 font-mono text-(--ag-text-muted)">
+              <span>Latency: {streamMeta.latencyMs}ms</span>
+              {streamMeta.tokenUsage ? (
+                <span>
+                  Tokens: {streamMeta.tokenUsage.promptTokens} in /{" "}
+                  {streamMeta.tokenUsage.completionTokens} out
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </form>
-      
+
       {/* 4-Step Live A2UI Architecture Flow */}
-            {/* 4-Step Live A2UI Architecture Flow */}
       <div
         aria-label="A2UI generative pipeline flow"
         className="grid grid-cols-2 lg:grid-cols-4 gap-2 rounded-lg border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5 text-xs"
@@ -698,8 +747,6 @@ export function AgentSurfaceIsland({
           </div>
         ))}
       </div>
-
-
       {/* Preset Guidance Callout */}
       {activePreset ? (
         <ReactAlert variant="info" borderedLeft={true} rounded={true}>
@@ -726,6 +773,7 @@ export function AgentSurfaceIsland({
           </div>
         </ReactAlert>
       ) : null}
+
       {fallbackGuidance ? (
         <ReactAlert
           variant={fallbackGuidance.variant}
@@ -754,6 +802,7 @@ export function AgentSurfaceIsland({
           <p className="text-sm font-medium">{streamError}</p>
         </ReactAlert>
       ) : null}
+
       {submissionOutcome ? (
         <div
           role="status"
@@ -788,6 +837,7 @@ export function AgentSurfaceIsland({
           ) : null}
         </div>
       ) : null}
+
       <div className="rounded-lg min-h-136">
         <AgA2uiSurface ref={surfaceRef} surface={surface} />
       </div>

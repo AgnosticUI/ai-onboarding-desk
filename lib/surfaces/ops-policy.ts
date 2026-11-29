@@ -12,7 +12,9 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
     ? 'vendor'
     : /\b(fte|full[\s-]time|employee)\b/i.test(prompt)
       ? 'fte'
-      : 'contractor';
+      : /\b(ops(?:[\s-]admin|[\s-]policy)?|hiring\s+manager|admin)\b/i.test(prompt)
+        ? 'ops-policy'
+        : 'contractor';
 
   const requireDualApproval = !/\bsingle[\s-]approval\b/i.test(prompt);
 
@@ -120,6 +122,7 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
           { label: 'Full-Time Employee (FTE)', value: 'fte' },
           { label: 'External Contractor', value: 'contractor' },
           { label: 'Enterprise Vendor / Partner', value: 'vendor' },
+          { label: 'Hiring Manager / Ops Admin', value: 'ops-policy' },
         ],
       },
       {

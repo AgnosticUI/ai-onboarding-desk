@@ -1,16 +1,21 @@
-# Next Session Prompt — BYOK Invalid Key UX Polish
+# Next Session Prompt — PRD v3.0 Vertical Guided Wizard & Header Wire Inspector
 
 ## Context & Current State
-- **Completed & Verified (`pnpm test` 35/35 passing, `pnpm typegen`, `pnpm lint`, `pnpm build` clean):**
-  - Migrated Google BYOK model from retired `gemini-2.5-flash` to `gemini-3.8-flash` across `app/api/agent/route.ts`, `components/client/AgentSurfaceIsland.tsx`, `components/client/OverflowSettingsMenu.tsx`, tests, and docs.
-  - Configured `@ai-sdk/google` with `structuredOutputs: false` and `thinkingConfig: { thinkingBudget: 0 }`, added UAX #31 ID normalization (`normalizeUax31Id`) in `sanitizeStructuredSurface`, and captured `streamText` `onError` with `maxRetries: 1` so `503 UNAVAILABLE` / high-demand errors classify accurately as `rate_limited`.
+- **Completed & Verified (`PRD v2.0` + post-2.0 polish, all checks passing):**
+  - Standardized BYOK streaming on Google Gemini (`@ai-sdk/google`, `gemini-3.8-flash`) with `APICallError` status classification, `schema_guard` fallback, and `invalid_api_key` circuit breaker.
+  - Added preset pre-populated vs. required field summaries, clickable `Example:` prompt helper, progressive A2UI chunk rendering, `ops-policy` dropdown support, and Mermaid sequence diagrams in `README.md`.
+  - Authored `docs/PRD_3.0.md` and created empty placeholders `components/client/WireInspectorDialog.tsx` and `components/client/WireInspectorDialogMount.tsx`.
 
-## Next Task: Handle `invalid_api_key` Gracefully in Client UX
-When `POST /api/agent` falls back with `fallbackReason === 'invalid_api_key'`:
-1. **`components/client/AgentSurfaceIsland.tsx`**:
-   - Surface a clear, non-intrusive inline helper message (or status hint next to the badge / settings trigger) explaining that the stored API key was rejected and linking/opening the BYOK Settings menu to update or clear it.
-   - Optionally avoid repeatedly hitting the provider with a known-invalid key until the user updates or clears the key in `sessionStorage` (while continuing to auto-retry transient `rate_limited` / `503` fallbacks on subsequent persona tab clicks).
-2. **`__tests__/`**:
-   - Add unit/component test coverage verifying that `invalid_api_key` fallback surfaces the remediation hint and resets cleanly when a new key is applied or cleared.
-3. **Verification**:
-   - Run `pnpm test && pnpm typegen && pnpm lint && pnpm build` and update `docs/NEXT_PROMPT.md`.
+## Next Task: Implement PRD v3.0 Iteratively (One File at a Time)
+Follow `docs/PRD_3.0.md` step-by-step:
+1. **Header Wire Inspector Dialog (`components/client/WireInspectorDialog.tsx`, `components/client/WireInspectorDialogMount.tsx`, `components/server/AppHeader.tsx`)**:
+   - Build a header trigger button (`Wire Inspector · N frames`) opening a spacious `ReactDialog` (`Wire Messages`, `Live @path Data Model`, `Telemetry & Meta`) subscribed to `ag:a2ui-wire-snapshot`, and replace `/#audit-ledger` in `AppHeader.tsx`.
+2. **Step-Level Validation (`lib/validation.ts` + `__tests__/validation.test.ts`)**:
+   - Add `validateWizardStep(step, personaId, dataModel)` so Steps 2 -> 3 -> 4 gate forward progress while permitting backward navigation.
+3. **Vertical Guided Onboarding Wizard (`components/client/AgentSurfaceIsland.tsx`)**:
+   - Replace the flat form with a vertical `ReactTimeline` signpost paired with 4 gated `ReactCollapsible` sections (`1. Role & Intent`, `2. Identity & Organization`, `3. Role-Specific Provisioning`, `4. Compliance Gate & Submit`), projecting step-filtered A2UI components into `<AgA2uiSurface>` and removing the bottom `WireInspectorDrawer`.
+4. **Docs & E2E (`README.md`, `e2e/sanity.spec.ts`)**:
+   - Update `README.md` (W.I.R.E. table, SSR boundary notes, Mermaid Diagram #2) and `e2e/sanity.spec.ts` for the 4-step wizard and header Wire Inspector dialog.
+
+## Verification
+- Run `pnpm verify` (`typegen`, `lint`, `test`, `build`, `test:ui:ci`) and `pnpm test:e2e`, then update `docs/NEXT_PROMPT.md`.
