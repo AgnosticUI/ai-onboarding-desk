@@ -1,16 +1,16 @@
-# Project Status & Next Session Handoff (Post-PRD v3.0)
+# Project Status & Handoff (Final UI/UX Polish Sweep Complete)
 
-## Completed & Verified (PRD v3.0)
-- **4-Step Vertical Guided Onboarding Wizard (`components/client/AgentSurfaceIsland.tsx`, `lib/wizard-steps.ts`, `lib/validation.ts`)**:
-  - Horizontal `ReactTimeline` with `--ag-success` / `--ag-primary` circular markers (`slot="ag-marker"`), crisp step labels (`Persona`, `Identity`, `Provisioning`, `Review`), and 4 gated `ReactCollapsible` accordion steps.
-  - Strict forward validation gates (`validateWizardStep`), chunk-safe step component projection (`buildStepProjectedMessages`), Step-4-only submission gating, `shape="rounded"` buttons, and post-submission congratulatory `ReactAlert` with one-click reset.
-- **Portaled Header A2UI Wire Inspector Dialog (`components/client/WireInspectorDialog.tsx`, `components/client/WireInspectorDialogMount.tsx`, `components/server/AppHeader.tsx`)**:
-  - Portaled to `document.body` so `<ReactDialog>` centers cleanly in the viewport outside `<header>`'s `backdrop-blur` containing block.
-  - Displays live A2UI v1.0 JSONL frames, `@path` data model state, and `ag:meta` telemetry across all routes.
-- **Layout, Dark-Mode Contrast & Vertical Rhythm Polish (`app/page.tsx`, `app/globals.css`, `e2e/sanity.spec.ts`)**:
-  - Updated desktop grid to `lg:col-span-8` / `lg:col-span-4`, moved `@agnosticui/a2ui-react` pill badge flush right with the page heading, added `--ag-space-3` vertical rhythm inside `<a2ui-surface>`, enabled dropdown overflow on `a2ui-surface ag-card[shadow]`, and verified 0 violations across Vitest, Playwright E2E, and all 9 `@rlevin/uirig` multi-theme engines.
+## Completed & Verified
 
-## Potential Next Enhancements
-- **Inline Validation & Field-Level Hints**: Surface per-field validation badges directly inside Steps 2 and 3 when `validateWizardStep` flags missing or malformed values.
-- **Audit Ledger Filtering & Search**: Add persona/status filter pills to `RequestLedger.tsx` on `/` for large audit histories.
-- **Additional E2E Coverage**: Add a Playwright test exercising the post-submission `Start Another Request` wizard reset flow and custom BYOK fallback banner dismissal.
+- **Header Simplification & Vertical Alignment (`components/server/AppHeader.tsx`, `components/client/OverflowSettingsMenu.tsx`)**:
+  - Removed the tech-stack subtitle beneath `AI Onboarding Desk` and vertically centered the title beside the `A2` logo mark.
+  - Relocated `AgnosticUI A2UI Docs ↗` from the top-level header bar into the `OverflowSettingsMenu` settings popover.
+- **Page & Wizard Decluttering (`app/page.tsx`, `components/client/AgentSurfaceIsland.tsx`)**:
+  - Removed the redundant page subtitle beneath `Day-1 Generative Onboarding`.
+  - Removed the top wizard control strip (`Fill Valid Sample`, `Check FACE`, and redundant persona/compiler status badges).
+- **Compact Timeline Step Markers (`components/client/AgentSurfaceIsland.tsx`, `app/globals.css`)**:
+  - Sized `ag-timeline[compact] [slot="ag-marker"]` circles to `width: var(--ag-space-8); height: var(--ag-space-8);` (`h-8 w-8 text-xs`).
+- **Obligatory Policy Acknowledgment Submit Gating (`lib/surfaces/fte.ts`, `lib/surfaces/contractor.ts`, `lib/surfaces/vendor.ts`, `lib/wizard-steps.ts`, `__tests__/wizard-steps.test.ts`, `e2e/sanity.spec.ts`)**:
+  - Bound `AgButton.disabled` via the governed A2UI `not` catalog function (`{ "@call": "not", "args": { "value": { "@path": "<policyPath>" } } }`) for FTE (`/securityAccepted`), Contractor (`/ndaAccepted`), and Vendor (`/soc2Attested`), keeping Step 4 submission disabled until the obligatory policy checkbox is checked.
+- **Full Verification Gate (`pnpm verify` + `pnpm test:e2e`)**:
+  - `next typegen`, `tsc --noEmit`, `eslint` (0 warnings), `vitest run` (38/38 tests), `next build`, `@rlevin/uirig` multi-theme audits (0 violations, CLS 0), and `playwright test` (4/4 E2E tests) all pass on `main` (`5b0706d`).
