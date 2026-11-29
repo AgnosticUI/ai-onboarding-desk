@@ -528,3 +528,57 @@ export function validatePersonaSubmission(
       return validateOpsPolicySubmission(rawDataModel);
   }
 }
+
+export type WizardStepNumber = 1 | 2 | 3 | 4;
+export type ValidatedWizardStep = 2 | 3 | 4;
+
+export type WizardStepValidationResult =
+  | { ok: true }
+  | { ok: false; issues: ValidationIssue[] };
+
+const STEP_FIELDS_BY_PERSONA: Readonly<
+  Record<OnboardingPersonaId, Readonly<Record<ValidatedWizardStep, readonly string[]>>>
+> = Object.freeze({
+  fte: Object.freeze({
+    2: Object.freeze(['fullName', 'workEmail']),
+    3: Object.freeze(['hardwareOs', 'benefitsTier', 'provisionGithub', 'provisionSlack']),
+    4: Object.freeze(['securityAccepted']),
+  }),
+  contractor: Object.freeze({
+    2: Object.freeze(['contractorName', 'contactEmail', 'entityName', 'taxId']),
+    3: Object.freeze(['weeklyHours', 'accessScope']),
+    4: Object.freeze(['ndaAccepted']),
+  }),
+  vendor: Object.freeze({
+    2: Object.freeze(['organizationName', 'technicalContactEmail']),
+    3: Object.freeze(['sandboxScope', 'webhookUrl']),
+    4: Object.freeze(['soc2Attested']),
+  }),
+  'ops-policy': Object.freeze({
+    2: Object.freeze(['policyOwnerEmail', 'targetPersona']),
+    3: Object.freeze(['slaHours', 'requireDualApproval', 'policyNotes']),
+    4: Object.freeze([]),
+  }),
+});
+
+export function validateWizardStep(
+  step: ValidatedWizardStep,
+  personaId: OnboardingPersonaId,
+  rawDataModel: Record<string, unknown>
+): WizardStepValidationResult {
+  const fullResult = validatePersonaSubmission(personaId, rawDataModel);
+  if (fullResult.ok) {
+    return { ok: true };
+  }
+
+  const allowedFields = new Set(STEP_FIELDS_BY_PERSONA[personaId][step]);
+  const stepIssues = fullResult.issues.filter((issue) =>
+    allowedFields.has(issue.field)
+  );
+
+  if (stepIssues.length > 0) {
+    return { ok: false, issues: stepIssues };
+  }
+
+  return { ok: true };
+}

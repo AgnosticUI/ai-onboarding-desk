@@ -6,6 +6,7 @@ import { ReactButton } from "agnosticui-core/button/react";
 import { ReactDialog } from "agnosticui-core/dialog/react";
 import { ReactTab, ReactTabPanel, ReactTabs } from "agnosticui-core/tabs/react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type {
   AgentStreamMeta,
   StreamActualSource,
@@ -56,6 +57,177 @@ export function WireInspectorDialog() {
 
   const frameCount = messages.length;
 
+  const dialogNode = (
+    <ReactDialog
+      open={open}
+      onOpenChange={setOpen}
+      heading="A2UI v1.0 Protocol Wire Inspector"
+      showCloseButton={true}
+    >
+      <div className="w-[min(92vw,54rem)] space-y-4 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--ag-border-subtle) pb-2.5 text-xs text-(--ag-text-muted)">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>Source:</span>
+            <span className="font-mono font-semibold text-(--ag-text-primary)">
+              {streamSource}
+            </span>
+            {streamMeta ? (
+              <>
+                <span>·</span>
+                <span>Persona:</span>
+                <span className="font-mono font-semibold text-(--ag-text-primary)">
+                  {streamMeta.resolvedPersonaId}
+                </span>
+              </>
+            ) : null}
+          </div>
+          {streamMeta ? (
+            <span className="font-mono">{streamMeta.latencyMs} ms</span>
+          ) : null}
+        </div>
+
+        <ReactTabs aria-label="A2UI Wire Inspector Views">
+          <ReactTab slot="tab" panel="wire-messages">
+            Wire Messages ({frameCount})
+          </ReactTab>
+          <ReactTab slot="tab" panel="data-model">
+            Live @path Data Model
+          </ReactTab>
+          <ReactTab slot="tab" panel="telemetry-meta">
+            Telemetry &amp; Meta
+          </ReactTab>
+
+          <ReactTabPanel slot="panel" id="wire-messages">
+            <div className="space-y-2.5 pt-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-(--ag-text-secondary)">
+                  A2UI v1.0 SSE JSONL Frames
+                </span>
+                <ReactButton
+                  size="sm"
+                  variant="secondary"
+                  shape="rounded"
+                  onClick={() => handleCopyJson("wire", messages)}
+                >
+                  {copiedKey === "wire" ? "Copied ✓" : "Copy Wire JSON"}
+                </ReactButton>
+              </div>
+              <pre className="max-h-[55vh] overflow-auto rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 text-xs font-mono text-(--ag-text-primary) leading-relaxed">
+                {JSON.stringify(messages, null, 2)}
+              </pre>
+            </div>
+          </ReactTabPanel>
+
+          <ReactTabPanel slot="panel" id="data-model">
+            <div className="space-y-2.5 pt-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-(--ag-text-secondary)">
+                  Bound Surface State (@path)
+                </span>
+                <ReactButton
+                  size="sm"
+                  variant="secondary"
+                  shape="rounded"
+                  onClick={() => handleCopyJson("data", liveDataModel ?? {})}
+                >
+                  {copiedKey === "data" ? "Copied ✓" : "Copy Data Model"}
+                </ReactButton>
+              </div>
+              <pre className="max-h-[55vh] overflow-auto rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 text-xs font-mono text-(--ag-text-primary) leading-relaxed">
+                {JSON.stringify(liveDataModel ?? {}, null, 2)}
+              </pre>
+            </div>
+          </ReactTabPanel>
+
+          <ReactTabPanel slot="panel" id="telemetry-meta">
+            <div className="space-y-3 pt-3">
+              {streamMeta ? (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-(--ag-text-secondary)">
+                      Stream Source, Routing &amp; Token Telemetry
+                    </span>
+                    <ReactButton
+                      size="sm"
+                      variant="secondary"
+                      shape="rounded"
+                      onClick={() =>
+                        handleCopyJson("meta", { "ag:meta": streamMeta })
+                      }
+                    >
+                      {copiedKey === "meta" ? "Copied ✓" : "Copy Telemetry"}
+                    </ReactButton>
+                  </div>
+                  <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                    <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
+                      <dt className="text-[11px] text-(--ag-text-muted)">
+                        Actual Source
+                      </dt>
+                      <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary)">
+                        {streamMeta.actualSource}
+                      </dd>
+                    </div>
+                    <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
+                      <dt className="text-[11px] text-(--ag-text-muted)">
+                        Model
+                      </dt>
+                      <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary) truncate">
+                        {streamMeta.model}
+                      </dd>
+                    </div>
+                    <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
+                      <dt className="text-[11px] text-(--ag-text-muted)">
+                        Latency
+                      </dt>
+                      <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary)">
+                        {streamMeta.latencyMs} ms
+                      </dd>
+                    </div>
+                    <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
+                      <dt className="text-[11px] text-(--ag-text-muted)">
+                        Routed Persona
+                      </dt>
+                      <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary)">
+                        {streamMeta.resolvedPersonaId}
+                      </dd>
+                    </div>
+                    <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
+                      <dt className="text-[11px] text-(--ag-text-muted)">
+                        Fallback Reason
+                      </dt>
+                      <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary)">
+                        {streamMeta.fallbackReason ?? "none"}
+                      </dd>
+                    </div>
+                    <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
+                      <dt className="text-[11px] text-(--ag-text-muted)">
+                        Token Usage
+                      </dt>
+                      <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary)">
+                        {streamMeta.tokenUsage
+                          ? `${streamMeta.tokenUsage.promptTokens} in / ${streamMeta.tokenUsage.completionTokens} out`
+                          : "n/a (built-in)"}
+                      </dd>
+                    </div>
+                  </dl>
+                  <pre className="max-h-56 overflow-auto rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 text-xs font-mono text-(--ag-text-primary) leading-relaxed">
+                    {JSON.stringify({ "ag:meta": streamMeta }, null, 2)}
+                  </pre>
+                </>
+              ) : (
+                <p className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 text-xs text-(--ag-text-muted)">
+                  No <code className="font-mono">ag:meta</code> telemetry
+                  frame recorded yet (initial SSR render). Stream a persona or
+                  preset to inspect live latency, routing, and token usage.
+                </p>
+              )}
+            </div>
+          </ReactTabPanel>
+        </ReactTabs>
+      </div>
+    </ReactDialog>
+  );
+
   return (
     <>
       <button
@@ -70,171 +242,10 @@ export function WireInspectorDialog() {
         </ReactBadge>
       </button>
 
-      <ReactDialog
-        open={open}
-        onOpenChange={setOpen}
-        heading="A2UI v1.0 Protocol Wire Inspector"
-        showCloseButton={true}
-      >
-        <div className="w-[min(92vw,54rem)] space-y-4 pt-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--ag-border-subtle) pb-2.5 text-xs text-(--ag-text-muted)">
-            <div className="flex flex-wrap items-center gap-2">
-              <span>Source:</span>
-              <span className="font-mono font-semibold text-(--ag-text-primary)">
-                {streamSource}
-              </span>
-              {streamMeta ? (
-                <>
-                  <span>·</span>
-                  <span>Persona:</span>
-                  <span className="font-mono font-semibold text-(--ag-text-primary)">
-                    {streamMeta.resolvedPersonaId}
-                  </span>
-                </>
-              ) : null}
-            </div>
-            {streamMeta ? (
-              <span className="font-mono">{streamMeta.latencyMs} ms</span>
-            ) : null}
-          </div>
-
-          <ReactTabs aria-label="A2UI Wire Inspector Views">
-            <ReactTab slot="tab" panel="wire-messages">
-              Wire Messages ({frameCount})
-            </ReactTab>
-            <ReactTab slot="tab" panel="data-model">
-              Live @path Data Model
-            </ReactTab>
-            <ReactTab slot="tab" panel="telemetry-meta">
-              Telemetry &amp; Meta
-            </ReactTab>
-
-            <ReactTabPanel slot="panel" id="wire-messages">
-              <div className="space-y-2.5 pt-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-(--ag-text-secondary)">
-                    A2UI v1.0 SSE JSONL Frames
-                  </span>
-                  <ReactButton
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => handleCopyJson("wire", messages)}
-                  >
-                    {copiedKey === "wire" ? "Copied ✓" : "Copy Wire JSON"}
-                  </ReactButton>
-                </div>
-                <pre className="max-h-[55vh] overflow-auto rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 text-xs font-mono text-(--ag-text-primary) leading-relaxed">
-                  {JSON.stringify(messages, null, 2)}
-                </pre>
-              </div>
-            </ReactTabPanel>
-
-            <ReactTabPanel slot="panel" id="data-model">
-              <div className="space-y-2.5 pt-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-(--ag-text-secondary)">
-                    Bound Surface State (@path)
-                  </span>
-                  <ReactButton
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => handleCopyJson("data", liveDataModel ?? {})}
-                  >
-                    {copiedKey === "data" ? "Copied ✓" : "Copy Data Model"}
-                  </ReactButton>
-                </div>
-                <pre className="max-h-[55vh] overflow-auto rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 text-xs font-mono text-(--ag-text-primary) leading-relaxed">
-                  {JSON.stringify(liveDataModel ?? {}, null, 2)}
-                </pre>
-              </div>
-            </ReactTabPanel>
-
-            <ReactTabPanel slot="panel" id="telemetry-meta">
-              <div className="space-y-3 pt-3">
-                {streamMeta ? (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-(--ag-text-secondary)">
-                        Stream Source, Routing &amp; Token Telemetry
-                      </span>
-                      <ReactButton
-                        size="sm"
-                        variant="secondary"
-                        onClick={() =>
-                          handleCopyJson("meta", { "ag:meta": streamMeta })
-                        }
-                      >
-                        {copiedKey === "meta" ? "Copied ✓" : "Copy Telemetry"}
-                      </ReactButton>
-                    </div>
-                    <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                      <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
-                        <dt className="text-[11px] text-(--ag-text-muted)">
-                          Actual Source
-                        </dt>
-                        <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary)">
-                          {streamMeta.actualSource}
-                        </dd>
-                      </div>
-                      <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
-                        <dt className="text-[11px] text-(--ag-text-muted)">
-                          Model
-                        </dt>
-                        <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary) truncate">
-                          {streamMeta.model}
-                        </dd>
-                      </div>
-                      <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
-                        <dt className="text-[11px] text-(--ag-text-muted)">
-                          Latency
-                        </dt>
-                        <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary)">
-                          {streamMeta.latencyMs} ms
-                        </dd>
-                      </div>
-                      <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
-                        <dt className="text-[11px] text-(--ag-text-muted)">
-                          Routed Persona
-                        </dt>
-                        <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary)">
-                          {streamMeta.resolvedPersonaId}
-                        </dd>
-                      </div>
-                      <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
-                        <dt className="text-[11px] text-(--ag-text-muted)">
-                          Fallback Reason
-                        </dt>
-                        <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary)">
-                          {streamMeta.fallbackReason ?? "none"}
-                        </dd>
-                      </div>
-                      <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5">
-                        <dt className="text-[11px] text-(--ag-text-muted)">
-                          Token Usage
-                        </dt>
-                        <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary)">
-                          {streamMeta.tokenUsage
-                            ? `${streamMeta.tokenUsage.promptTokens} in / ${streamMeta.tokenUsage.completionTokens} out`
-                            : "n/a (built-in)"}
-                        </dd>
-                      </div>
-                    </dl>
-                    <pre className="max-h-56 overflow-auto rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 text-xs font-mono text-(--ag-text-primary) leading-relaxed">
-                      {JSON.stringify({ "ag:meta": streamMeta }, null, 2)}
-                    </pre>
-                  </>
-                ) : (
-                  <p className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 text-xs text-(--ag-text-muted)">
-                    No <code className="font-mono">ag:meta</code> telemetry
-                    frame recorded yet (initial SSR render). Stream a persona or
-                    preset to inspect live latency, routing, and token usage.
-                  </p>
-                )}
-              </div>
-            </ReactTabPanel>
-          </ReactTabs>
-        </div>
-      </ReactDialog>
+      {typeof document !== "undefined"
+        ? createPortal(dialogNode, document.body)
+        : dialogNode}
     </>
   );
 }
+

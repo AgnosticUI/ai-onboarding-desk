@@ -1,24 +1,18 @@
-# Next Session Prompt — PRD v3.0 Vertical Guided Wizard & Header Wire Inspector
+# Next Session Prompt — PRD v3.0 Phase 4: Docs, E2E & Full Verification
 
 ## Context & Current State
-- **Completed & Verified (`PRD v2.0` + post-2.0 polish, all checks passing):**
-  - Standardized BYOK streaming on Google Gemini (`@ai-sdk/google`, `gemini-3.8-flash`) with `APICallError` status classification, `schema_guard` fallback, and `invalid_api_key` circuit breaker.
-  - Added preset pre-populated vs. required field summaries, clickable `Example:` prompt helper, progressive A2UI chunk rendering, `ops-policy` dropdown support, and Mermaid sequence diagrams in `README.md`.
-  - Authored `docs/PRD_3.0.md` and created empty placeholders `components/client/WireInspectorDialog.tsx` and `components/client/WireInspectorDialogMount.tsx`.
+- **Completed & Verified (PRD v3.0 Phases 1–3, all 10 test files / 37 Vitest tests, `typegen`, `tsc`, `eslint`, and `next build` passing):**
+  - **Phase 1**: Promoted A2UI Wire Inspector to `AppHeader.tsx` via `WireInspectorDialogMount.tsx` (`ssr: false`) and `WireInspectorDialog.tsx` (`ReactDialog` subscribed to `ag:a2ui-wire-snapshot`).
+  - **Phase 2**: Added `validateWizardStep(step, personaId, dataModel)` in `lib/validation.ts` with unit tests in `__tests__/validation.test.ts`.
+  - **Phase 3**: Created `lib/wizard-steps.ts` (`buildStepProjectedMessages`) + `__tests__/wizard-steps.test.ts`, upgraded `components/client/AgentSurfaceIsland.tsx` into the 4-step guided wizard (`ReactTimeline` + gated `ReactCollapsible` sections + step-projected `<AgA2uiSurface>`), updated `app/page.tsx`, and removed obsolete `components/client/WireInspectorDrawer.tsx`.
 
-## Next Task: Implement PRD v3.0 Iteratively (One File at a Time)
-Follow `docs/PRD_3.0.md` step-by-step:
-1. **Header Wire Inspector Dialog (`components/client/WireInspectorDialog.tsx`, `components/client/WireInspectorDialogMount.tsx`, `components/server/AppHeader.tsx`)**:
-   - Build a header trigger button (`Wire Inspector · N frames`) opening a spacious `ReactDialog` (`Wire Messages`, `Live @path Data Model`, `Telemetry & Meta`) subscribed to `ag:a2ui-wire-snapshot`, and replace `/#audit-ledger` in `AppHeader.tsx`.
-2. **Step-Level Validation (`lib/validation.ts` + `__tests__/validation.test.ts`)**:
-   - Add `validateWizardStep(step, personaId, dataModel)` so Steps 2 -> 3 -> 4 gate forward progress while permitting backward navigation.
-3. **Vertical Guided Onboarding Wizard (`components/client/AgentSurfaceIsland.tsx`)**:
-   - Replace the flat form with a vertical `ReactTimeline` signpost paired with 4 gated `ReactCollapsible` sections (`1. Role & Intent`, `2. Identity & Organization`, `3. Role-Specific Provisioning`, `4. Compliance Gate & Submit`), projecting step-filtered A2UI components into `<AgA2uiSurface>` and removing the bottom `WireInspectorDrawer`.
-4. **Docs & E2E (`README.md`, `e2e/sanity.spec.ts`)**:
-   - Update `README.md` (W.I.R.E. table, SSR boundary notes, Mermaid Diagram #2) and `e2e/sanity.spec.ts` for the 4-step wizard and header Wire Inspector dialog.
-
-## Verification
-- Run `pnpm verify` (`typegen`, `lint`, `test`, `build`, `test:ui:ci`) and `pnpm test:e2e`, then update `docs/NEXT_PROMPT.md`.
+## Next Task: Complete PRD v3.0 Phase 4 (`README.md`, `e2e/sanity.spec.ts`, & Full CI Verification)
+1. **Update `e2e/sanity.spec.ts`**:
+   - Cover the 4-step vertical guided wizard flow (Step 1 preset/persona selection → Step 2 forward validation gate & identity fields → Step 3 provisioning fields → Step 4 live summary, attestation, and submit to audit ledger) plus opening the header **Wire Inspector** dialog.
+2. **Update `README.md`**:
+   - Update the W.I.R.E. architecture table, `WireInspectorDialogMount.tsx` SSR boundary documentation, and Mermaid sequence diagram for the 4-step guided wizard.
+3. **Run Full Verification Suite**:
+   - Run `pnpm typegen && pnpm lint && pnpm test && pnpm build && pnpm test:e2e && pnpm test:ui:ci` and check off Phase 4 in `docs/PRD_3.0.md`.
 
 ## Next Step
-Review `docs/PRD_3.0.md` and `docs/NEXT_PROMPT.md`. We are executing a directional UX pivot in **AI Onboarding Desk**—replacing the flat "goliath" single-card form with a refined TurboTax-style 4-step vertical guided wizard (`ReactTimeline` signpost rail + gated `ReactCollapsible` sections) and moving the A2UI Wire Inspector into a top-header `ReactDialog`. Empty placeholders `components/client/WireInspectorDialog.tsx` and `components/client/WireInspectorDialogMount.tsx` already exist on disk. Let's execute PRD v3.0 iteratively one verified file at a time, starting with Step 1 (`WireInspectorDialog.tsx`, `WireInspectorDialogMount.tsx`, and `components/server/AppHeader.tsx`).
+Start by inspecting `e2e/sanity.spec.ts` and `README.md` via a single read-only discovery command so we can update `e2e/sanity.spec.ts` first, verify `pnpm test:e2e` and `pnpm test:ui:ci`, and then update `README.md`.

@@ -26,14 +26,9 @@ export function AppHeader({ themeMode, skinId }: AppHeaderProps) {
               A2
             </span>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="truncate text-sm font-semibold tracking-tight sm:text-base">
-                  AI Onboarding Desk
-                </span>
-                <span className="hidden sm:inline-flex items-center rounded-full border border-(--ag-primary-border) bg-(--ag-primary-background) px-2 py-0.5 text-[11px] font-medium text-(--ag-primary-text)">
-                  @agnosticui/a2ui-react
-                </span>
-              </div>
+              <span className="block truncate text-sm font-semibold tracking-tight sm:text-base">
+                AI Onboarding Desk
+              </span>
               <p className="hidden md:block text-xs text-(--ag-text-muted) truncate">
                 A2UI v1.0 · ElementInternals FACE · Next.js 16 W.I.R.E.
               </p>
@@ -55,13 +50,6 @@ export function AppHeader({ themeMode, skinId }: AppHeaderProps) {
           </a>
 
           <WireInspectorDialogMount />
-
-          <Link
-            href="/#audit-ledger"
-            className="rounded-md px-2.5 py-1.5 text-xs font-medium text-(--ag-text-secondary) hover:bg-(--ag-background-secondary) hover:text-(--ag-text-primary)"
-          >
-            Audit Ledger
-          </Link>
 
           <OverflowSettingsMount
             initialThemeMode={themeMode}

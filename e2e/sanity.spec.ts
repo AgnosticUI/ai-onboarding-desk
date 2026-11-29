@@ -65,7 +65,7 @@ test.describe('AI Onboarding Desk · 4-Step Guided Wizard & Wire Inspector E2E',
 
     // Jump back to Step 1, switch back to Mode A tab, and click a Scenario Preset
     await page
-      .getByRole('button', { name: /1\s*Persona & Prompt/i })
+      .getByRole('button', { name: /1\s*Persona/i })
       .first()
       .click();
     await page
@@ -87,13 +87,13 @@ test.describe('AI Onboarding Desk · 4-Step Guided Wizard & Wire Inspector E2E',
 
     // Step 1 -> Step 2
     await page
-      .getByRole('button', { name: /Next: Identity & Contact/i })
+      .getByRole('button', { name: /Next: Identity Details/i })
       .click();
     await expect(page.locator('a2ui-surface ag-card')).toBeVisible();
 
     // Attempt Step 2 -> Step 3 with empty required identity fields (must block)
     await page
-      .getByRole('button', { name: /Next: Provisioning & Scope/i })
+      .getByRole('button', { name: /Next: Provisioning/i })
       .click();
     await expect(
       page.getByText(/Please fix the following before continuing/i)
@@ -101,15 +101,15 @@ test.describe('AI Onboarding Desk · 4-Step Guided Wizard & Wire Inspector E2E',
 
     // Fill valid sample data and advance Step 2 -> Step 3 -> Step 4
     await page.getByRole('button', { name: 'Fill Valid Sample' }).click();
-    await expect(page.locator('a2ui-surface ag-input input').first()).toHaveValue(
-      'Ada Lovelace'
-    );
+    await expect(
+      page.locator('a2ui-surface ag-input input').first()
+    ).toHaveValue('Ada Lovelace');
 
     await page
-      .getByRole('button', { name: /Next: Provisioning & Scope/i })
+      .getByRole('button', { name: /Next: Provisioning/i })
       .click();
     await page
-      .getByRole('button', { name: /Next: Compliance & Review/i })
+      .getByRole('button', { name: /Next: Compliance Review/i })
       .click();
 
     // Step 4 shows Live Data Model Summary and submits via A2UI surface button
@@ -119,6 +119,11 @@ test.describe('AI Onboarding Desk · 4-Step Guided Wizard & Wire Inspector E2E',
     ).toBeVisible();
 
     await page.locator('a2ui-surface ag-button').first().click();
+
+    // Post-submission congratulatory alert replaces collapsible wizard
+    await expect(
+      page.getByText('Ada Lovelace onboarding request successfully submitted!')
+    ).toBeVisible();
 
     const auditRecordLink = page.getByRole('link', {
       name: /Open Audit Record/i,
