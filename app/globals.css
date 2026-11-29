@@ -95,6 +95,33 @@ ag-tab-panel {
   color: var(--ag-text-primary);
 }
 
+ag-collapsible {
+  border-radius: 0.5rem;
+}
+
+ag-tab {
+  display: inline-flex;
+  background-color: var(--ag-background-primary);
+  color: var(--ag-text-primary);
+}
+
+ag-collapsible::part(ag-collapsible-details),
+ag-collapsible::part(ag-collapsible-summary),
+ag-collapsible::part(ag-collapsible-content) {
+  background-color: var(--ag-background-primary);
+  color: var(--ag-text-primary);
+  border-radius: 0.5rem;
+}
+
+ag-collapsible[data-locked="true"]::part(ag-collapsible-summary) {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+a2ui-surface ag-card[shadow] {
+  overflow: visible;
+}
+
 ag-tab {
   display: inline-flex;
   background-color: var(--ag-background-primary);

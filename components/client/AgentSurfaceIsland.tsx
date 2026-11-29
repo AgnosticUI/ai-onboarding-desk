@@ -955,11 +955,17 @@ export function AgentSurfaceIsland({
                     : "border-(--ag-border-subtle) bg-(--ag-background-primary)"
                 }`}
               >
-                <ReactCollapsible
+                                <ReactCollapsible
                   open={isOpen}
                   bordered={false}
+                  noIndicator={!isUnlocked}
+                  data-locked={!isUnlocked ? "true" : undefined}
                   onToggle={(e) => {
-                    if (e.detail?.open && isUnlocked) {
+                    if (!isUnlocked) {
+                      e.preventDefault();
+                      return;
+                    }
+                    if (e.detail?.open) {
                       handleStepSelect(step);
                     }
                   }}
@@ -987,12 +993,13 @@ export function AgentSurfaceIsland({
                           </ReactBadge>
                         ) : null}
                       </div>
-                      <p className="text-xs text-(--ag-text-muted)">{subtitle}</p>
+                      <p className="text-xs text-(--ag-text-secondary)">{subtitle}</p>
                     </div>
                   </div>
 
                   {/* Step Body */}
-                  <div className="pt-3 pb-2 space-y-4 border-t border-(--ag-border-subtle)">
+                  {isOpen ? (
+                    <div className="pt-3 pb-2 space-y-4 border-t border-(--ag-border-subtle)">
                     {step === 1 ? (
                       <div className="space-y-4">
                         <ReactTabs aria-label="Onboarding Setup Mode">
@@ -1237,7 +1244,7 @@ export function AgentSurfaceIsland({
                               ))}
                             </dl>
                           ) : (
-                            <p className="text-xs text-(--ag-text-muted)">
+                            <p className="text-xs text-(--ag-text-secondary)">
                               No fields entered yet. Complete Steps 2 and 3 or
                               click Fill Valid Sample above.
                             </p>
@@ -1306,6 +1313,7 @@ export function AgentSurfaceIsland({
                       </div>
                     ) : null}
                   </div>
+                  ) : null}
                 </ReactCollapsible>
               </div>
             );
