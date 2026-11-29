@@ -17,6 +17,8 @@
     "test:ui": "uirig contrast http://localhost:3000 --themes=light,dark --verbose && uirig dark-mode http://localhost:3000 --themes=light,dark --verbose && uirig dom http://localhost:3000 --themes=light,dark --verbose",
     "test:ui:detail": "uirig contrast http://localhost:3000/requests/req_fte_1001 --themes=light,dark --verbose && uirig dark-mode http://localhost:3000/requests/req_fte_1001 --themes=light,dark --verbose && uirig dom http://localhost:3000/requests/req_fte_1001 --themes=light,dark --verbose",
     "test:ui:full": "uirig check http://localhost:3000 --auto-tokens --themes=light,dark --verbose",
+    "test:ui:ci": "start-server-and-test start http://localhost:3000 \"pnpm test:ui && pnpm test:ui:detail\"",
+    "verify": "pnpm typegen && pnpm lint && pnpm test && pnpm build && pnpm test:ui:ci",
     "typecheck": "tsc --noEmit",
     "typegen": "next typegen && pnpm typecheck"
   },
@@ -44,6 +46,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "start-server-and-test": "^3.0.13",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^3.2.7"
