@@ -6,10 +6,12 @@ import {
   useA2uiSurface,
   type A2uiWireMessage,
 } from "@agnosticui/a2ui-react";
+import { ReactBadge, type ReactBadgeProps } from "agnosticui-core/badge/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { AgentStreamMeta } from "@/app/api/agent/route";
+import type { AgentStreamMeta, ByokProviderId } from "@/app/api/agent/route";
 import {
+  BYOK_CHANGED_EVENT,
   BYOK_PROVIDER_SESSION_STORAGE_KEY,
   BYOK_SESSION_STORAGE_KEY,
   THROTTLE_SESSION_STORAGE_KEY,
@@ -44,6 +46,11 @@ interface AgentSurfaceIslandProps {
   ) => Promise<SurfaceSubmissionOutcome>;
 }
 
+interface ConfiguredByokState {
+  provider: ByokProviderId;
+  hasKey: boolean;
+}
+
 function pauseMs(ms: number): Promise<void> {
   return new Promise((resolve) => {
     window.setTimeout(resolve, ms);
@@ -57,40 +64,51 @@ function toSurfaceId(personaId: OnboardingPersonaId): string {
 function formatStreamSourceBadge(
   streamSource: string,
   meta: AgentStreamMeta | null,
-): { label: string; isFallback: boolean } {
-  if (!meta) {
+  configuredByok: ConfiguredByokState,
+): { label: string; variant: ReactBadgeProps["variant"] } {
+  if (meta?.actualSource === "byok-fallback") {
     return {
-      label:
-        streamSource === "initial-ssr"
-          ? "Built-in Compiler · Instant"
-          : streamSource,
-      isFallback: false,
+      label: `Built-in Fallback · ${meta.fallbackReason ?? "provider_error"}`,
+      variant: "warning",
     };
   }
 
-  switch (meta.actualSource) {
-    case "byok-google":
-      return {
-        label: `Google Gemini · Free Tier (${meta.model})`,
-        isFallback: false,
-      };
-    case "byok-groq":
-      return {
-        label: `Groq · Free Tier (${meta.model})`,
-        isFallback: false,
-      };
-    case "byok-fallback":
-      return {
-        label: `Built-in Fallback · ${meta.fallbackReason ?? "provider_error"}`,
-        isFallback: true,
-      };
-    case "built-in":
-    default:
-      return {
-        label: "Built-in Compiler · Instant",
-        isFallback: false,
-      };
+  if (configuredByok.hasKey) {
+    const providerLabel =
+      configuredByok.provider === "groq"
+        ? "Groq · llama-3.3-70b-versatile"
+        : "Google Gemini · gemini-2.5-flash";
+    const isActiveStream =
+      meta?.actualSource === "byok-google" ||
+      meta?.actualSource === "byok-groq" ||
+      streamSource.startsWith("byok-");
+
+    return {
+      label: isActiveStream
+        ? `${providerLabel} (Active)`
+        : `${providerLabel} (Ready)`,
+      variant: "info",
+    };
   }
+
+  if (meta?.actualSource === "byok-google") {
+    return {
+      label: `Google Gemini · ${meta.model}`,
+      variant: "info",
+    };
+  }
+
+  if (meta?.actualSource === "byok-groq") {
+    return {
+      label: `Groq · ${meta.model}`,
+      variant: "info",
+    };
+  }
+
+  return {
+    label: "Built-in Compiler · Instant",
+    variant: "default",
+  };
 }
 
 export function AgentSurfaceIsland({
@@ -107,6 +125,10 @@ export function AgentSurfaceIsland({
     useState<A2uiWireMessage[]>(initialMessages);
   const [streamSource, setStreamSource] = useState<string>("initial-ssr");
   const [streamMeta, setStreamMeta] = useState<AgentStreamMeta | null>(null);
+  const [configuredByok, setConfiguredByok] = useState<ConfiguredByokState>({
+    provider: "google",
+    hasKey: false,
+  });
   const [submissionOutcome, setSubmissionOutcome] =
     useState<SurfaceSubmissionOutcome | null>(null);
   const [liveSnapshot, setLiveSnapshot] = useState<unknown>({});
@@ -192,6 +214,48 @@ export function AgentSurfaceIsland({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    function readByokFromStorage() {
+      try {
+        const savedProvider = window.sessionStorage.getItem(
+          BYOK_PROVIDER_SESSION_STORAGE_KEY,
+        );
+        const savedKey =
+          window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY)?.trim() ?? "";
+        setConfiguredByok({
+          provider: savedProvider === "groq" ? "groq" : "google",
+          hasKey: savedKey.length > 0,
+        });
+      } catch {
+        // Ignore restricted storage contexts
+      }
+    }
+
+    function handleByokChanged(event: Event) {
+      const detail = (
+        event as CustomEvent<{ provider?: ByokProviderId; hasKey?: boolean }>
+      ).detail;
+      if (detail && typeof detail.hasKey === "boolean") {
+        setConfiguredByok({
+          provider: detail.provider === "groq" ? "groq" : "google",
+          hasKey: detail.hasKey,
+        });
+        if (!detail.hasKey) {
+          setStreamMeta(null);
+          setStreamSource("built-in");
+        }
+      } else {
+        readByokFromStorage();
+      }
+    }
+
+    readByokFromStorage();
+    window.addEventListener(BYOK_CHANGED_EVENT, handleByokChanged);
+    return () => {
+      window.removeEventListener(BYOK_CHANGED_EVENT, handleByokChanged);
+    };
+  }, []);
+
   async function streamPersonaSurface(
     requestedPersona: OnboardingPersonaId,
     promptText: string,
@@ -212,15 +276,15 @@ export function AgentSurfaceIsland({
     resetSurface();
 
     let byokKey = "";
-    let byokProvider = "google";
+    let byokProvider: ByokProviderId = "google";
     let throttle50 = false;
     try {
       byokKey =
         window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY)?.trim() ?? "";
-      byokProvider =
-        window.sessionStorage
-          .getItem(BYOK_PROVIDER_SESSION_STORAGE_KEY)
-          ?.trim() || "google";
+      const rawProvider = window.sessionStorage
+        .getItem(BYOK_PROVIDER_SESSION_STORAGE_KEY)
+        ?.trim();
+      byokProvider = rawProvider === "groq" ? "groq" : "google";
       throttle50 =
         window.sessionStorage.getItem(THROTTLE_SESSION_STORAGE_KEY) === "1";
     } catch {
@@ -303,7 +367,6 @@ export function AgentSurfaceIsland({
       setIsStreaming(false);
     }
   }
-
   useEffect(() => {
     window.dispatchEvent(
       new CustomEvent("ag:a2ui-wire-snapshot", {
@@ -379,7 +442,11 @@ export function AgentSurfaceIsland({
   }
 
   const activeMeta = PERSONA_METADATA[selectedPersona];
-  const sourceBadge = formatStreamSourceBadge(streamSource, streamMeta);
+  const sourceBadge = formatStreamSourceBadge(
+    streamSource,
+    streamMeta,
+    configuredByok,
+  );
 
   return (
     <div className="space-y-4">
@@ -449,15 +516,9 @@ export function AgentSurfaceIsland({
             Tailor Generative Surface ({activeMeta.shortLabel})
           </label>
 
-          <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${
-              sourceBadge.isFallback
-                ? "border-amber-300 bg-amber-50 text-amber-900"
-                : "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-primary-text)"
-            }`}
-          >
+          <ReactBadge variant={sourceBadge.variant} size="sm">
             {sourceBadge.label}
-          </span>
+          </ReactBadge>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">

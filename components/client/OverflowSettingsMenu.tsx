@@ -21,6 +21,7 @@ import { AGNOSTIC_SKINS, type SkinGroup, type ThemeMode } from "@/lib/skins";
 export const BYOK_PROVIDER_SESSION_STORAGE_KEY = "ag_onboarding_byok_provider";
 export const BYOK_SESSION_STORAGE_KEY = "ag_onboarding_byok_key";
 export const THROTTLE_SESSION_STORAGE_KEY = "ag_onboarding_stream_throttle_50";
+export const BYOK_CHANGED_EVENT = "ag:byok-config-changed";
 
 interface OverflowSettingsMenuProps {
   initialThemeMode: ThemeMode;
@@ -43,25 +44,66 @@ const SKIN_GROUPS: readonly SkinGroup[] = [
 const PROVIDER_LINKS = {
   google: {
     label: "Google AI Studio",
+    displayName: "Google Gemini",
+    model: "gemini-2.5-flash",
     url: "https://aistudio.google.com",
     placeholder: "AIza...",
   },
   groq: {
     label: "Groq Console",
+    displayName: "Groq",
+    model: "llama-3.3-70b-versatile",
     url: "https://console.groq.com/home",
     placeholder: "gsk_...",
   },
 } as const;
+
+function readInitialSessionByok(): {
+  provider: ByokProviderId;
+  key: string;
+  slowStream: boolean;
+} {
+  if (typeof window === "undefined") {
+    return { provider: "google", key: "", slowStream: false };
+  }
+  try {
+    const savedProvider = window.sessionStorage.getItem(
+      BYOK_PROVIDER_SESSION_STORAGE_KEY,
+    );
+    const savedKey =
+      window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY)?.trim() ?? "";
+    const slowStream =
+      window.sessionStorage.getItem(THROTTLE_SESSION_STORAGE_KEY) === "1";
+    return {
+      provider: savedProvider === "groq" ? "groq" : "google",
+      key: savedKey,
+      slowStream,
+    };
+  } catch {
+    return { provider: "google", key: "", slowStream: false };
+  }
+}
 
 export function OverflowSettingsMenu({
   initialThemeMode,
   initialSkinId,
 }: OverflowSettingsMenuProps) {
   const [open, setOpen] = useState(false);
-  const [byokProvider, setByokProvider] = useState<ByokProviderId>("google");
-  const [byokKey, setByokKey] = useState<string>("");
-  const [byokSaved, setByokSaved] = useState(false);
-  const [slowStream, setSlowStream] = useState(false);
+  const [byokProvider, setByokProvider] = useState<ByokProviderId>(
+    () => readInitialSessionByok().provider,
+  );
+  const [byokKey, setByokKey] = useState<string>(
+    () => readInitialSessionByok().key,
+  );
+  const [hasAppliedKey, setHasAppliedKey] = useState<boolean>(
+    () => readInitialSessionByok().key.length > 0,
+  );
+  const [byokStatusFeedback, setByokStatusFeedback] = useState<
+    "saved" | "cleared" | null
+  >(null);
+  const [slowStream, setSlowStream] = useState<boolean>(
+    () => readInitialSessionByok().slowStream,
+  );
   const [isPending, startTransition] = useTransition();
   const [optimisticPrefs, setOptimisticPrefs] = useOptimistic<
     PreferenceState,
@@ -102,20 +144,11 @@ export function OverflowSettingsMenu({
     setOpen((prev) => {
       const next = !prev;
       if (next) {
-        try {
-          const savedProvider = window.sessionStorage.getItem(
-            BYOK_PROVIDER_SESSION_STORAGE_KEY,
-          );
-          setByokProvider(savedProvider === "groq" ? "groq" : "google");
-          setByokKey(
-            window.sessionStorage.getItem(BYOK_SESSION_STORAGE_KEY) ?? "",
-          );
-          setSlowStream(
-            window.sessionStorage.getItem(THROTTLE_SESSION_STORAGE_KEY) === "1",
-          );
-        } catch {
-          // Ignore storage access errors in restricted browser contexts
-        }
+        const snapshot = readInitialSessionByok();
+        setByokProvider(snapshot.provider);
+        setByokKey(snapshot.key);
+        setHasAppliedKey(snapshot.key.length > 0);
+        setSlowStream(snapshot.slowStream);
       }
       return next;
     });
@@ -151,6 +184,14 @@ export function OverflowSettingsMenu({
     });
   }
 
+  function broadcastByokState(provider: ByokProviderId, hasKey: boolean) {
+    window.dispatchEvent(
+      new CustomEvent(BYOK_CHANGED_EVENT, {
+        detail: { provider, hasKey },
+      }),
+    );
+  }
+
   function handleProviderSelect(nextProvider: ByokProviderId) {
     setByokProvider(nextProvider);
     try {
@@ -158,6 +199,9 @@ export function OverflowSettingsMenu({
         BYOK_PROVIDER_SESSION_STORAGE_KEY,
         nextProvider,
       );
+      if (hasAppliedKey) {
+        broadcastByokState(nextProvider, true);
+      }
     } catch {
       // Ignore storage access errors
     }
@@ -173,17 +217,36 @@ export function OverflowSettingsMenu({
       );
       if (trimmed) {
         window.sessionStorage.setItem(BYOK_SESSION_STORAGE_KEY, trimmed);
+        setHasAppliedKey(true);
+        broadcastByokState(byokProvider, true);
+        setByokStatusFeedback("saved");
       } else {
         window.sessionStorage.removeItem(BYOK_SESSION_STORAGE_KEY);
+        setHasAppliedKey(false);
+        broadcastByokState(byokProvider, false);
+        setByokStatusFeedback("cleared");
       }
-      setByokSaved(true);
-      window.setTimeout(() => setByokSaved(false), 1800);
+      window.setTimeout(() => setByokStatusFeedback(null), 1800);
     } catch {
       // Ignore storage access errors
     }
   }
 
+  function handleClearByok() {
+    setByokKey("");
+    setHasAppliedKey(false);
+    try {
+      window.sessionStorage.removeItem(BYOK_SESSION_STORAGE_KEY);
+      broadcastByokState(byokProvider, false);
+      setByokStatusFeedback("cleared");
+      window.setTimeout(() => setByokStatusFeedback(null), 1800);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
   const activeProviderMeta = PROVIDER_LINKS[byokProvider];
+  const canClear = hasAppliedKey || byokKey.trim().length > 0;
+
   return (
     <div ref={containerRef} className="relative">
       <ReactIconButton
@@ -383,12 +446,40 @@ export function OverflowSettingsMenu({
                 variant="primary"
                 shape="rounded"
               >
-                {byokSaved ? "Saved" : "Apply"}
+                {byokStatusFeedback === "saved" ? "Applied" : "Apply"}
               </ReactButton>
+              {canClear ? (
+                <ReactButton
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  shape="rounded"
+                  onClick={handleClearByok}
+                >
+                  {byokStatusFeedback === "cleared" ? "Cleared" : "Clear"}
+                </ReactButton>
+              ) : null}
             </div>
-            <p className="text-[11px] text-(--ag-text-muted)">
-              Stored in browser sessionStorage only. Clear &amp; click Apply for
-              zero-config built-in mode.
+            <p className="text-[11px] leading-relaxed text-(--ag-text-muted)">
+              {hasAppliedKey ? (
+                <>
+                  <strong className="text-(--ag-primary-text)">
+                    {activeProviderMeta.displayName} ({activeProviderMeta.model}
+                    )
+                  </strong>{" "}
+                  is active for the prompt bar &amp; scenario presets on your
+                  next <strong>Stream Surface</strong> run (tab-only). Click{" "}
+                  <strong>Clear</strong> anytime to return to zero-config
+                  built-in mode.
+                </>
+              ) : (
+                <>
+                  Paste a key and click <strong>Apply</strong> to power the main
+                  prompt bar &amp; scenario presets with live{" "}
+                  <strong>{activeProviderMeta.displayName}</strong> streaming
+                  (saved in this tab only).
+                </>
+              )}
             </p>
           </form>
         </div>
