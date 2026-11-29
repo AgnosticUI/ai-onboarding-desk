@@ -181,10 +181,6 @@ function expandForProgressiveRender(
   return expanded;
 }
 
-function getProviderDisplayLabel(): string {
-  return "Google Gemini · gemini-3.8-flash";
-}
-
 function getFallbackGuidance(
   reason: Exclude<StreamFallbackReason, null>,
   model: string,

@@ -80,7 +80,7 @@ test.describe('AI Onboarding Desk · 4-Step Guided Wizard & Wire Inspector E2E',
     );
   });
 
-  test('enforces step validation gates, fills valid sample data across Steps 1-4, persists to Audit Ledger, and approves on detail route', async ({
+  test('enforces step validation gates, disables Step 4 submit until policy checkbox is checked, persists to Audit Ledger, and approves on detail route', async ({
     page,
   }) => {
     await page.goto('/');
@@ -99,11 +99,10 @@ test.describe('AI Onboarding Desk · 4-Step Guided Wizard & Wire Inspector E2E',
       page.getByText(/Please fix the following before continuing/i)
     ).toBeVisible();
 
-    // Fill valid sample data and advance Step 2 -> Step 3 -> Step 4
-    await page.getByRole('button', { name: 'Fill Valid Sample' }).click();
-    await expect(
-      page.locator('a2ui-surface ag-input input').first()
-    ).toHaveValue('Ada Lovelace');
+    // Fill Step 2 required identity inputs and advance Step 2 -> Step 3 -> Step 4
+    const step2Inputs = page.locator('a2ui-surface ag-input input');
+    await step2Inputs.first().fill('Ada Lovelace');
+    await step2Inputs.nth(1).fill('ada.lovelace@acme.io');
 
     await page
       .getByRole('button', { name: /Next: Provisioning/i })
@@ -112,13 +111,25 @@ test.describe('AI Onboarding Desk · 4-Step Guided Wizard & Wire Inspector E2E',
       .getByRole('button', { name: /Next: Compliance Review/i })
       .click();
 
-    // Step 4 shows Live Data Model Summary and submits via A2UI surface button
+    // Step 4 shows Live Data Model Summary
     await expect(page.getByText(/Live Data Model Summary/i)).toBeVisible();
     await expect(
       page.locator('dd').filter({ hasText: 'Ada Lovelace' }).first()
     ).toBeVisible();
 
-    await page.locator('a2ui-surface ag-button').first().click();
+    // Obligatory policy acknowledgment checkbox gates the Step 4 submit button
+    const submitAgButton = page.locator('a2ui-surface ag-button').first();
+    const nativeSubmitButton = submitAgButton.locator('button').first();
+    await expect(nativeSubmitButton).toBeDisabled();
+
+    // Check the obligatory security policy checkbox and verify submit becomes enabled
+    await page
+      .locator('a2ui-surface ag-checkbox input[type="checkbox"]')
+      .first()
+      .check({ force: true });
+    await expect(nativeSubmitButton).toBeEnabled();
+
+    await submitAgButton.click();
 
     // Post-submission congratulatory alert replaces collapsible wizard
     await expect(
@@ -153,7 +164,7 @@ test.describe('AI Onboarding Desk · 4-Step Guided Wizard & Wire Inspector E2E',
     ).toContainText('ops-reviewer@acme.io');
   });
 
-  test('persists Dark Mode and Emerald Grove skin selection across full reload via SSR cookies', async ({
+  test('persists Dark Mode and Emerald Grove skin selection across full reload via SSR cookies and exposes Docs link in settings', async ({
     page,
   }) => {
     await page.goto('/');
@@ -164,6 +175,9 @@ test.describe('AI Onboarding Desk · 4-Step Guided Wizard & Wire Inspector E2E',
       name: 'Appearance and runtime settings',
     });
     await expect(settingsDialog).toBeVisible();
+    await expect(
+      settingsDialog.getByRole('link', { name: /AgnosticUI A2UI Docs/i })
+    ).toBeVisible();
 
     await settingsDialog.getByRole('button', { name: 'dark' }).click();
     await settingsDialog
