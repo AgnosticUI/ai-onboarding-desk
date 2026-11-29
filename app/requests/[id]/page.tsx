@@ -9,6 +9,23 @@ interface RequestDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
+const UTC_TIMESTAMP_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+  timeZone: "UTC",
+});
+
+function formatAuditTimestamp(isoString: string): string {
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) return isoString;
+  return `${UTC_TIMESTAMP_FORMATTER.format(parsed)} UTC`;
+}
+
 function statusPillClass(status: RequestStatus): string {
   switch (status) {
     case "approved":
@@ -27,7 +44,6 @@ function RequestDetailFallback() {
     </div>
   );
 }
-
 async function RequestDetailContent({
   params,
 }: {
@@ -48,7 +64,7 @@ async function RequestDetailContent({
       <div>
         <Link
           href="/"
-          className="text-xs font-medium text-(--ag-primary-text) hover:underline"
+          className="inline-flex min-h-11 sm:min-h-0 items-center text-xs font-medium text-(--ag-primary-text) hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--ag-primary-border) rounded"
         >
           &larr; Back to Generative Onboarding Desk
         </Link>
@@ -62,7 +78,7 @@ async function RequestDetailContent({
                 <p className="text-xs font-semibold uppercase tracking-wider text-(--ag-primary-text)">
                   {persona.label}
                 </p>
-                <h1 className="mt-1 text-xl font-bold text-(--ag-text-primary)">
+                <h1 className="mt-1 text-xl font-bold text-balance text-(--ag-text-primary)">
                   {record.applicantName}
                 </h1>
                 <p className="text-sm text-(--ag-text-secondary)">
@@ -77,17 +93,17 @@ async function RequestDetailContent({
               </span>
             </div>
 
-            <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-(--ag-border-subtle) pt-4 text-xs">
+            <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-(--ag-border-subtle) pt-4 text-xs tabular-nums">
               <div>
                 <dt className="text-(--ag-text-muted)">Submitted At</dt>
                 <dd className="mt-0.5 font-mono text-(--ag-text-primary)">
-                  {record.createdAt}
+                  {formatAuditTimestamp(record.createdAt)}
                 </dd>
               </div>
               <div>
                 <dt className="text-(--ag-text-muted)">Last Updated</dt>
                 <dd className="mt-0.5 font-mono text-(--ag-text-primary)">
-                  {record.updatedAt}
+                  {formatAuditTimestamp(record.updatedAt)}
                 </dd>
               </div>
             </dl>
@@ -97,7 +113,7 @@ async function RequestDetailContent({
             aria-label="Validated onboarding payload"
             className="rounded-lg border border-(--ag-border-subtle) bg-(--ag-background-primary) p-5"
           >
-            <h2 className="text-sm font-semibold text-(--ag-text-primary)">
+            <h2 className="text-sm font-semibold text-balance text-(--ag-text-primary)">
               Validated Surface Data Model
             </h2>
             <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 text-xs">
@@ -117,7 +133,6 @@ async function RequestDetailContent({
             </dl>
           </section>
         </div>
-
         <aside className="lg:col-span-5 space-y-5">
           <RequestReviewMount
             requestId={record.id}
@@ -128,7 +143,7 @@ async function RequestDetailContent({
             aria-label="Immutable compliance audit trail"
             className="rounded-lg border border-(--ag-border-subtle) bg-(--ag-background-primary) p-5"
           >
-            <h2 className="text-sm font-semibold text-(--ag-text-primary)">
+            <h2 className="text-sm font-semibold tabular-nums text-balance text-(--ag-text-primary)">
               Immutable Audit Ledger ({record.auditTrail.length})
             </h2>
             <ol className="mt-3 space-y-3">
@@ -137,15 +152,17 @@ async function RequestDetailContent({
                   key={entry.id}
                   className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3 text-xs"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 tabular-nums">
                     <span className="font-mono font-semibold uppercase text-(--ag-text-primary)">
                       {entry.action}
                     </span>
                     <span className="font-mono text-[11px] text-(--ag-text-muted)">
-                      {entry.timestamp}
+                      {formatAuditTimestamp(entry.timestamp)}
                     </span>
                   </div>
-                  <p className="mt-1 text-(--ag-text-primary)">{entry.note}</p>
+                  <p className="mt-1 max-w-[65ch] text-pretty text-(--ag-text-primary)">
+                    {entry.note}
+                  </p>
                   <p className="mt-1 font-mono text-[11px] text-(--ag-text-secondary)">
                     Actor: {entry.actor}
                   </p>
@@ -161,7 +178,7 @@ async function RequestDetailContent({
 
 export default function RequestDetailPage({ params }: RequestDetailPageProps) {
   return (
-    <main className="mx-auto max-w-6xl px-4 sm:px-6 py-6">
+    <main className="mx-auto w-full max-w-6xl px-4 sm:px-6 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <Suspense fallback={<RequestDetailFallback />}>
         <RequestDetailContent params={params} />
       </Suspense>

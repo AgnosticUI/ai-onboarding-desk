@@ -28,14 +28,14 @@ export async function RequestLedger() {
   return (
     <section
       aria-label="Live onboarding request ledger"
-      className="rounded-lg border border-(--ag-border-subtle,#d1d5db) bg-(--ag-background-primary) p-4 shadow-xs"
+      className="rounded-lg border border-(--ag-border-subtle) bg-(--ag-background-primary) p-4 shadow-xs"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-(--ag-border-subtle,#e5e7eb)">
-        <h2 className="text-sm font-semibold text-(--ag-text-primary)">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-(--ag-border-subtle)">
+        <h2 className="text-sm font-semibold text-balance text-(--ag-text-primary)">
           Onboarding Audit Ledger
         </h2>
 
-        <div className="flex items-center gap-2 text-xs font-medium">
+        <div className="flex items-center gap-2 text-xs font-medium tabular-nums">
           <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-amber-900 [data-theme=dark]:border-amber-700 [data-theme=dark]:bg-amber-950/75 [data-theme=dark]:text-amber-200">
             {pendingCount} Pending
           </span>
@@ -45,7 +45,7 @@ export async function RequestLedger() {
         </div>
       </div>
 
-      <ul className="divide-y divide-(--ag-border-subtle,#e5e7eb) mt-1">
+      <ul className="divide-y divide-(--ag-border-subtle) mt-1">
         {requests.map((record, index) => {
           const persona = PERSONA_METADATA[record.personaId];
           const isNewlySubmitted =
@@ -61,7 +61,7 @@ export async function RequestLedger() {
                 <div className="min-w-0">
                   <Link
                     href={`/requests/${record.id}`}
-                    className="inline-block py-0.5 text-sm font-semibold text-(--ag-primary-text) hover:underline wrap-break-word"
+                    className="inline-flex min-h-11 sm:min-h-0 items-center py-0.5 text-sm font-semibold text-(--ag-primary-text) hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--ag-primary-border) rounded wrap-break-word"
                   >
                     {record.applicantName}
                   </Link>
@@ -77,13 +77,13 @@ export async function RequestLedger() {
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-(--ag-text-muted)">
+              <div className="flex items-center justify-between text-[11px] text-(--ag-text-muted) tabular-nums">
                 <span className="font-mono">
                   {persona.shortLabel} · {record.id}
                 </span>
                 <Link
                   href={`/requests/${record.id}`}
-                  className="inline-block py-0.5 font-medium text-(--ag-primary-text) hover:underline"
+                  className="inline-flex min-h-11 sm:min-h-0 items-center py-0.5 font-medium text-(--ag-primary-text) hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--ag-primary-border) rounded"
                 >
                   Audit ({record.auditTrail.length}) &rarr;
                 </Link>

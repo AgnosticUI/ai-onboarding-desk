@@ -16,9 +16,9 @@ export default async function HomePage() {
   const initialMessages = compilePersonaSurface("fte");
 
   return (
-    <main className="mx-auto max-w-6xl px-4 sm:px-6 py-6">
+    <main className="mx-auto w-full max-w-6xl px-4 sm:px-6 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold tracking-tight text-(--ag-text-primary)">
+        <h1 className="text-xl font-bold tracking-tight text-balance text-(--ag-text-primary)">
           Day-1 Generative Onboarding
         </h1>
 
