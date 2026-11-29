@@ -7,11 +7,14 @@ import {
   type A2uiWireMessage,
 } from "@agnosticui/a2ui-react";
 import { ReactAlert, type ReactAlertProps } from "agnosticui-core/alert/react";
-import { ReactBadge, type ReactBadgeProps } from "agnosticui-core/badge/react";
+import { ReactBadge } from "agnosticui-core/badge/react";
 import { ReactButton } from "agnosticui-core/button/react";
 import { ReactCollapsible } from "agnosticui-core/collapsible/react";
 import { ReactTab, ReactTabPanel, ReactTabs } from "agnosticui-core/tabs/react";
-import { ReactTimeline, ReactTimelineItem } from "agnosticui-core/timeline/react";
+import {
+  ReactTimeline,
+  ReactTimelineItem,
+} from "agnosticui-core/timeline/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -29,7 +32,6 @@ import {
   PERSONA_LIST,
   PERSONA_METADATA,
   SCENARIO_PRESETS,
-  buildSampleDataModel,
   detectPersonaFromPrompt,
   validateWizardStep,
   type OnboardingPersonaId,
@@ -39,8 +41,6 @@ import {
   type WizardStepNumber,
 } from "@/lib/validation";
 import { buildStepProjectedMessages } from "@/lib/wizard-steps";
-
-const A2UI_PROTOCOL_VERSION = "1.0" as const;
 
 export interface SurfaceSubmissionOutcome {
   ok: boolean;
@@ -79,25 +79,29 @@ const WIZARD_STEPS: ReadonlyArray<{
     step: 1,
     title: "Step 1 · Persona Setup",
     shortTitle: "Persona",
-    subtitle: "Select an onboarding persona preset or stream a custom AI prompt.",
+    subtitle:
+      "Select an onboarding persona preset or stream a custom AI prompt.",
   },
   {
     step: 2,
     title: "Step 2 · Identity Details",
     shortTitle: "Identity",
-    subtitle: "Verify legal identity, tax/org details, and primary contact email.",
+    subtitle:
+      "Verify legal identity, tax/org details, and primary contact email.",
   },
   {
     step: 3,
     title: "Step 3 · Provisioning",
     shortTitle: "Provisioning",
-    subtitle: "Configure workstation, SLA thresholds, access scope, and integrations.",
+    subtitle:
+      "Configure workstation, SLA thresholds, access scope, and integrations.",
   },
   {
     step: 4,
     title: "Step 4 · Compliance Review",
     shortTitle: "Review",
-    subtitle: "Review live data model entries, accept attestations, and commit.",
+    subtitle:
+      "Review live data model entries, accept attestations, and commit.",
   },
 ];
 function extractSubjectDisplayName(
@@ -210,53 +214,6 @@ function getFallbackGuidance(
   }
 }
 
-function formatStreamSourceBadge(
-  streamSource: string,
-  meta: AgentStreamMeta | null,
-  configuredByok: ConfiguredByokState,
-  pausedInvalidKey: boolean,
-): { label: string; variant: ReactBadgeProps["variant"] } {
-  if (meta?.actualSource === "byok-fallback") {
-    const reason = meta.fallbackReason ?? "provider_error";
-    return {
-      label: `Built-in Fallback · ${reason}`,
-      variant: reason === "invalid_api_key" ? "danger" : "warning",
-    };
-  }
-
-  if (configuredByok.hasKey && pausedInvalidKey) {
-    return {
-      label: "Built-in Fallback · invalid_api_key",
-      variant: "danger",
-    };
-  }
-
-  if (configuredByok.hasKey) {
-    const providerLabel = getProviderDisplayLabel();
-    const isActiveStream =
-      meta?.actualSource === "byok-google" ||
-      streamSource.startsWith("byok-");
-
-    return {
-      label: isActiveStream
-        ? `${providerLabel} (Active)`
-        : `${providerLabel} (Ready)`,
-      variant: "info",
-    };
-  }
-
-  if (meta?.actualSource === "byok-google") {
-    return {
-      label: `Google Gemini · ${meta.model}`,
-      variant: "info",
-    };
-  }
-
-  return {
-    label: "Built-in Compiler · Instant",
-    variant: "default",
-  };
-}
 export function AgentSurfaceIsland({
   initialPersonaId = "fte",
   initialMessages = [],
@@ -641,54 +598,6 @@ export function AgentSurfaceIsland({
     void streamPersonaSurface(selectedPersona, customPrompt, 2);
   }
 
-  function handleFillValidSample() {
-    const sampleData = buildSampleDataModel(selectedPersona);
-    const merged = { ...liveSnapshotRef.current, ...sampleData };
-    liveSnapshotRef.current = merged;
-    setLiveSnapshot(merged);
-    setStepValidationIssues([]);
-
-    const activeSurfaceId =
-      (
-        wireFrames.find(
-          (msg) =>
-            "createSurface" in msg && Boolean(msg.createSurface?.surfaceId),
-        ) as { createSurface?: { surfaceId?: string } } | undefined
-      )?.createSurface?.surfaceId ?? surfaceId;
-
-    const patchMessage: A2uiWireMessage = {
-      version: A2UI_PROTOCOL_VERSION,
-      updateDataModel: {
-        surfaceId: activeSurfaceId,
-        path: "/",
-        value: merged,
-      },
-    } as unknown as A2uiWireMessage;
-
-    processMessages([patchMessage]);
-    setWireFrames((prev) => [...prev, patchMessage]);
-    setSubmissionOutcome({
-      ok: true,
-      message: `Populated valid ${PERSONA_METADATA[selectedPersona].shortLabel} sample values across all wizard steps.`,
-    });
-  }
-
-  function handleManualValidateCheck() {
-    const valid = validate(true);
-    syncDataModelFromSurface();
-    if (valid) {
-      setSubmissionOutcome({
-        ok: true,
-        message: "Native ElementInternals FACE check passed on active step fields.",
-      });
-    } else {
-      setSubmissionOutcome({
-        ok: false,
-        message: "FACE validation flagged incomplete or invalid fields above.",
-      });
-    }
-  }
-
   function handleStepSelect(targetStep: WizardStepNumber) {
     if (isWizardSubmitted) return;
     if (targetStep <= maxUnlockedStep) {
@@ -738,12 +647,6 @@ export function AgentSurfaceIsland({
   }
 
   const activeMeta = PERSONA_METADATA[selectedPersona];
-  const sourceBadge = formatStreamSourceBadge(
-    streamSource,
-    streamMeta,
-    configuredByok,
-    pausedInvalidKey,
-  );
 
   const activeFallbackReason: Exclude<StreamFallbackReason, null> | null =
     streamMeta?.actualSource === "byok-fallback" && streamMeta.fallbackReason
@@ -771,49 +674,9 @@ export function AgentSurfaceIsland({
     selectedPersona,
     liveSnapshot,
   );
+
   return (
     <div className="space-y-4">
-      {/* Top Wizard Utility Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-(--ag-border-subtle) bg-(--ag-background-secondary) px-3.5 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <ReactBadge variant="info" size="sm">
-            {activeMeta.shortLabel}
-          </ReactBadge>
-          <ReactBadge variant={sourceBadge.variant} size="sm">
-            {sourceBadge.label}
-          </ReactBadge>
-          {streamMeta ? (
-            <span className="font-mono text-[11px] text-(--ag-text-muted)">
-              {streamMeta.latencyMs}ms
-              {streamMeta.tokenUsage
-                ? ` · ${streamMeta.tokenUsage.promptTokens} in / ${streamMeta.tokenUsage.completionTokens} out`
-                : ""}
-            </span>
-          ) : null}
-        </div>
-
-        {!isWizardSubmitted ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={isStreaming}
-              onClick={handleFillValidSample}
-              className="cursor-pointer rounded-md border border-(--ag-border-subtle) bg-(--ag-background-primary) px-2.5 py-1.5 text-xs font-medium text-(--ag-text-primary) hover:bg-(--ag-background-secondary) disabled:opacity-50"
-            >
-              Fill Valid Sample
-            </button>
-            <button
-              type="button"
-              onClick={handleManualValidateCheck}
-              className="cursor-pointer rounded-md border border-(--ag-border-subtle) bg-(--ag-background-primary) px-2.5 py-1.5 text-xs font-medium text-(--ag-text-primary) hover:bg-(--ag-background-secondary)"
-            >
-              Check FACE
-            </button>
-          </div>
-        ) : null}
-      </div>
-
-      {/* Horizontal Progress Timeline + Step Navigation Pills */}
       <div className="rounded-lg border border-(--ag-border-subtle) bg-(--ag-background-primary) p-3.5 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           {WIZARD_STEPS.map(({ step, shortTitle }) => {
@@ -863,7 +726,7 @@ export function AgentSurfaceIsland({
               <ReactTimelineItem key={step} start={shortTitle} end={statusText}>
                 <span
                   slot="ag-marker"
-                  className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold leading-none ${markerClasses}`}
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold leading-none ${markerClasses}`}
                 >
                   {step}
                 </span>
@@ -916,7 +779,9 @@ export function AgentSurfaceIsland({
           </ReactAlert>
 
           <p className="text-xs leading-relaxed text-(--ag-text-secondary)">
-            Your governed A2UI payload passed client ElementInternals FACE constraint checks and server-side schema validation. An immutable audit trail entry has been recorded in the live ledger on the right.
+            Your governed A2UI payload passed client ElementInternals FACE
+            constraint checks and server-side schema validation. An immutable
+            audit trail entry has been recorded in the live ledger on the right.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -955,7 +820,7 @@ export function AgentSurfaceIsland({
                     : "border-(--ag-border-subtle) bg-(--ag-background-primary)"
                 }`}
               >
-                                <ReactCollapsible
+                <ReactCollapsible
                   open={isOpen}
                   bordered={false}
                   noIndicator={!isUnlocked}
@@ -993,326 +858,331 @@ export function AgentSurfaceIsland({
                           </ReactBadge>
                         ) : null}
                       </div>
-                      <p className="text-xs text-(--ag-text-secondary)">{subtitle}</p>
+                      <p className="text-xs text-(--ag-text-secondary)">
+                        {subtitle}
+                      </p>
                     </div>
                   </div>
 
                   {/* Step Body */}
                   {isOpen ? (
                     <div className="pt-3 pb-2 space-y-4 border-t border-(--ag-border-subtle)">
-                    {step === 1 ? (
-                      <div className="space-y-4">
-                        <ReactTabs aria-label="Onboarding Setup Mode">
-                          <ReactTab slot="tab" panel="mode-preset">
-                            Mode A: Role &amp; Scenario Presets
-                          </ReactTab>
-                          <ReactTab slot="tab" panel="mode-prompt">
-                            Mode B: Custom AI Prompt
-                          </ReactTab>
+                      {step === 1 ? (
+                        <div className="space-y-4">
+                          <ReactTabs aria-label="Onboarding Setup Mode">
+                            <ReactTab slot="tab" panel="mode-preset">
+                              Mode A: Role &amp; Scenario Presets
+                            </ReactTab>
+                            <ReactTab slot="tab" panel="mode-prompt">
+                              Mode B: Custom AI Prompt
+                            </ReactTab>
 
-                          <ReactTabPanel slot="panel" id="mode-preset">
-                            <div className="space-y-4 pt-3">
-                              <div
-                                role="group"
-                                aria-label="Onboarding persona selector"
-                                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"
-                              >
-                                {PERSONA_LIST.map((persona) => {
-                                  const active = persona.id === selectedPersona;
-                                  return (
-                                    <button
-                                      key={persona.id}
-                                      type="button"
-                                      aria-pressed={active}
-                                      onClick={() =>
-                                        handleSelectPersona(persona.id)
-                                      }
-                                      disabled={isStreaming}
-                                      className={`cursor-pointer rounded-lg border p-3 text-left disabled:cursor-not-allowed ${
-                                        active
-                                          ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-text-primary) shadow-xs"
-                                          : "border-(--ag-border-subtle) bg-(--ag-background-primary) text-(--ag-text-secondary) hover:bg-(--ag-background-secondary)"
-                                      }`}
-                                    >
-                                      <div className="text-xs font-semibold text-(--ag-primary-text)">
-                                        {persona.shortLabel}
-                                      </div>
-                                      <div className="mt-0.5 text-sm font-medium text-(--ag-text-primary) truncate">
-                                        {persona.label}
-                                      </div>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-
-                              <div className="space-y-1.5">
-                                <span className="block text-[11px] font-semibold uppercase tracking-wider text-(--ag-text-muted)">
-                                  One-Click Scenario Presets (Streams &amp;
-                                  Continues to Step 2)
-                                </span>
+                            <ReactTabPanel slot="panel" id="mode-preset">
+                              <div className="space-y-4 pt-3">
                                 <div
                                   role="group"
-                                  aria-label="One-click onboarding scenario presets"
-                                  className="flex flex-wrap gap-1.5"
+                                  aria-label="Onboarding persona selector"
+                                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"
                                 >
-                                  {SCENARIO_PRESETS.map((preset) => (
-                                    <button
-                                      key={preset.id}
-                                      type="button"
-                                      disabled={isStreaming}
-                                      onClick={() => handleSelectPreset(preset)}
-                                      className="cursor-pointer rounded-full border border-(--ag-border-subtle) bg-(--ag-background-primary) px-3 py-1 text-xs font-medium text-(--ag-text-primary) hover:border-(--ag-primary-border) hover:bg-(--ag-primary-background) disabled:opacity-50 transition-colors"
-                                    >
-                                      {preset.label}
-                                    </button>
-                                  ))}
+                                  {PERSONA_LIST.map((persona) => {
+                                    const active =
+                                      persona.id === selectedPersona;
+                                    return (
+                                      <button
+                                        key={persona.id}
+                                        type="button"
+                                        aria-pressed={active}
+                                        onClick={() =>
+                                          handleSelectPersona(persona.id)
+                                        }
+                                        disabled={isStreaming}
+                                        className={`cursor-pointer rounded-lg border p-3 text-left disabled:cursor-not-allowed ${
+                                          active
+                                            ? "border-(--ag-primary-border) bg-(--ag-primary-background) text-(--ag-text-primary) shadow-xs"
+                                            : "border-(--ag-border-subtle) bg-(--ag-background-primary) text-(--ag-text-secondary) hover:bg-(--ag-background-secondary)"
+                                        }`}
+                                      >
+                                        <div className="text-xs font-semibold text-(--ag-primary-text)">
+                                          {persona.shortLabel}
+                                        </div>
+                                        <div className="mt-0.5 text-sm font-medium text-(--ag-text-primary) truncate">
+                                          {persona.label}
+                                        </div>
+                                      </button>
+                                    );
+                                  })}
                                 </div>
-                              </div>
 
-                              {activePreset ? (
-                                <ReactAlert
-                                  variant="info"
-                                  borderedLeft={true}
-                                  rounded={true}
-                                >
-                                  <div className="space-y-0.5 text-xs">
-                                    <p className="font-semibold">
-                                      Preset Active: {activePreset.label}
-                                    </p>
-                                    <p>
-                                      <strong>Pre-populated:</strong>{" "}
-                                      {activePreset.prefilledSummary}.
-                                    </p>
-                                    <p>
-                                      <strong>Still required:</strong>{" "}
-                                      {activePreset.remainingSummary}.
-                                    </p>
+                                <div className="space-y-1.5">
+                                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-(--ag-text-muted)">
+                                    One-Click Scenario Presets (Streams &amp;
+                                    Continues to Step 2)
+                                  </span>
+                                  <div
+                                    role="group"
+                                    aria-label="One-click onboarding scenario presets"
+                                    className="flex flex-wrap gap-1.5"
+                                  >
+                                    {SCENARIO_PRESETS.map((preset) => (
+                                      <button
+                                        key={preset.id}
+                                        type="button"
+                                        disabled={isStreaming}
+                                        onClick={() =>
+                                          handleSelectPreset(preset)
+                                        }
+                                        className="cursor-pointer rounded-full border border-(--ag-border-subtle) bg-(--ag-background-primary) px-3 py-1 text-xs font-medium text-(--ag-text-primary) hover:border-(--ag-primary-border) hover:bg-(--ag-primary-background) disabled:opacity-50 transition-colors"
+                                      >
+                                        {preset.label}
+                                      </button>
+                                    ))}
                                   </div>
-                                </ReactAlert>
+                                </div>
+
+                                {activePreset ? (
+                                  <ReactAlert
+                                    variant="info"
+                                    borderedLeft={true}
+                                    rounded={true}
+                                  >
+                                    <div className="space-y-0.5 text-xs">
+                                      <p className="font-semibold">
+                                        Preset Active: {activePreset.label}
+                                      </p>
+                                      <p>
+                                        <strong>Pre-populated:</strong>{" "}
+                                        {activePreset.prefilledSummary}.
+                                      </p>
+                                      <p>
+                                        <strong>Still required:</strong>{" "}
+                                        {activePreset.remainingSummary}.
+                                      </p>
+                                    </div>
+                                  </ReactAlert>
+                                ) : null}
+                              </div>
+                            </ReactTabPanel>
+
+                            <ReactTabPanel slot="panel" id="mode-prompt">
+                              <form
+                                onSubmit={handlePromptSubmit}
+                                className="space-y-3 pt-3"
+                              >
+                                <label
+                                  htmlFor="onboarding-agent-prompt"
+                                  className="block text-xs font-semibold uppercase tracking-wider text-(--ag-text-muted)"
+                                >
+                                  Tailor Generative Surface (
+                                  {activeMeta.shortLabel})
+                                </label>
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                  <input
+                                    id="onboarding-agent-prompt"
+                                    type="text"
+                                    value={customPrompt}
+                                    onChange={(e) =>
+                                      setCustomPrompt(e.target.value)
+                                    }
+                                    placeholder={activeMeta.defaultPrompt}
+                                    className="min-w-0 flex-1 rounded-md border border-(--ag-border-subtle) bg-(--ag-background-primary) px-3 py-2 text-sm text-(--ag-text-primary) focus:border-(--ag-primary-border) focus:outline-none"
+                                  />
+                                  <button
+                                    type="submit"
+                                    disabled={isStreaming}
+                                    className="cursor-pointer rounded-md bg-(--ag-primary) px-4 py-2 text-sm font-medium text-(--ag-primary-fg) hover:opacity-90 disabled:opacity-50 transition-opacity"
+                                  >
+                                    {isStreaming
+                                      ? "Streaming..."
+                                      : "Stream Surface →"}
+                                  </button>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-(--ag-text-secondary)">
+                                  <span className="font-semibold text-(--ag-text-primary)">
+                                    Example:
+                                  </span>
+                                  <span className="font-mono select-all">
+                                    {activeMeta.defaultPrompt}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={isStreaming}
+                                    onClick={() => {
+                                      setActivePreset(null);
+                                      setCustomPrompt(activeMeta.defaultPrompt);
+                                    }}
+                                    className="cursor-pointer rounded border border-(--ag-border-subtle) bg-(--ag-background-primary) px-1.5 py-0.5 text-[10px] font-medium text-(--ag-primary-text) hover:bg-(--ag-primary-background) disabled:opacity-50"
+                                  >
+                                    Use example
+                                  </button>
+                                </div>
+                              </form>
+                            </ReactTabPanel>
+                          </ReactTabs>
+
+                          <div className="flex justify-end">
+                            <ReactButton
+                              size="sm"
+                              variant="primary"
+                              shape="rounded"
+                              disabled={isStreaming}
+                              onClick={handleNextStep}
+                            >
+                              Next: Identity Details →
+                            </ReactButton>
+                          </div>
+                        </div>
+                      ) : null}
+                      {isOpen && (step === 2 || step === 3) ? (
+                        <div className="space-y-4">
+                          {stepValidationIssues.length > 0 ? (
+                            <ReactAlert
+                              variant="danger"
+                              borderedLeft={true}
+                              rounded={true}
+                            >
+                              <div className="space-y-1 text-xs">
+                                <p className="font-semibold">
+                                  Please fix the following before continuing:
+                                </p>
+                                <ul className="list-disc pl-4 space-y-0.5">
+                                  {stepValidationIssues.map((issue) => (
+                                    <li key={`${issue.field}-${issue.message}`}>
+                                      <span className="font-mono font-medium">
+                                        {issue.field}
+                                      </span>
+                                      : {issue.message}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            </ReactAlert>
+                          ) : null}
+
+                          <div className="rounded-lg">
+                            <AgA2uiSurface ref={surfaceRef} surface={surface} />
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-2">
+                            <ReactButton
+                              size="sm"
+                              variant="secondary"
+                              shape="rounded"
+                              onClick={() =>
+                                handleStepSelect((step - 1) as WizardStepNumber)
+                              }
+                            >
+                              ← Back
+                            </ReactButton>
+                            <ReactButton
+                              size="sm"
+                              variant="primary"
+                              shape="rounded"
+                              onClick={handleNextStep}
+                            >
+                              {step === 2
+                                ? "Next: Provisioning →"
+                                : "Next: Compliance Review →"}
+                            </ReactButton>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {isOpen && step === 4 ? (
+                        <div className="space-y-4">
+                          <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 space-y-2">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-(--ag-text-secondary)">
+                              Live Data Model Summary ({activeMeta.shortLabel})
+                            </h3>
+                            {summaryEntries.length > 0 ? (
+                              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                {summaryEntries.map(([key, val]) => (
+                                  <div
+                                    key={key}
+                                    className="rounded border border-(--ag-border-subtle) bg-(--ag-background-primary) px-2.5 py-1.5"
+                                  >
+                                    <dt className="font-mono text-[11px] text-(--ag-text-muted)">
+                                      /{key}
+                                    </dt>
+                                    <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary) break-all">
+                                      {typeof val === "boolean"
+                                        ? val
+                                          ? "true"
+                                          : "false"
+                                        : String(val)}
+                                    </dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            ) : (
+                              <p className="text-xs text-(--ag-text-secondary)">
+                                No fields entered yet. Complete Steps 2 and 3 to
+                                review your entries.
+                              </p>
+                            )}
+                          </div>
+
+                          {stepValidationIssues.length > 0 ? (
+                            <ReactAlert
+                              variant="danger"
+                              borderedLeft={true}
+                              rounded={true}
+                            >
+                              <div className="space-y-1 text-xs">
+                                <p className="font-semibold">
+                                  Compliance attestation required:
+                                </p>
+                                <ul className="list-disc pl-4 space-y-0.5">
+                                  {stepValidationIssues.map((issue) => (
+                                    <li key={`${issue.field}-${issue.message}`}>
+                                      {issue.message}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            </ReactAlert>
+                          ) : null}
+
+                          {submissionOutcome && !submissionOutcome.ok ? (
+                            <div
+                              role="status"
+                              className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+                            >
+                              <p className="font-medium">
+                                {submissionOutcome.message}
+                              </p>
+                              {submissionOutcome.issues &&
+                              submissionOutcome.issues.length !== 0 ? (
+                                <ul className="mt-1.5 list-disc pl-5 text-xs space-y-0.5">
+                                  {submissionOutcome.issues.map((issue) => (
+                                    <li key={`${issue.field}-${issue.message}`}>
+                                      <span className="font-mono font-semibold">
+                                        {issue.field}:
+                                      </span>{" "}
+                                      {issue.message}
+                                    </li>
+                                  ))}
+                                </ul>
                               ) : null}
                             </div>
-                          </ReactTabPanel>
+                          ) : null}
 
-                          <ReactTabPanel slot="panel" id="mode-prompt">
-                            <form
-                              onSubmit={handlePromptSubmit}
-                              className="space-y-3 pt-3"
-                            >
-                              <label
-                                htmlFor="onboarding-agent-prompt"
-                                className="block text-xs font-semibold uppercase tracking-wider text-(--ag-text-muted)"
-                              >
-                                Tailor Generative Surface ({activeMeta.shortLabel}
-                                )
-                              </label>
-                              <div className="flex flex-col sm:flex-row gap-2">
-                                <input
-                                  id="onboarding-agent-prompt"
-                                  type="text"
-                                  value={customPrompt}
-                                  onChange={(e) =>
-                                    setCustomPrompt(e.target.value)
-                                  }
-                                  placeholder={activeMeta.defaultPrompt}
-                                  className="min-w-0 flex-1 rounded-md border border-(--ag-border-subtle) bg-(--ag-background-primary) px-3 py-2 text-sm text-(--ag-text-primary) focus:border-(--ag-primary-border) focus:outline-none"
-                                />
-                                <button
-                                  type="submit"
-                                  disabled={isStreaming}
-                                  className="cursor-pointer rounded-md bg-(--ag-primary) px-4 py-2 text-sm font-medium text-(--ag-primary-fg) hover:opacity-90 disabled:opacity-50 transition-opacity"
-                                >
-                                  {isStreaming
-                                    ? "Streaming..."
-                                    : "Stream Surface →"}
-                                </button>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-(--ag-text-secondary)">
-                                                                <span className="font-semibold text-(--ag-text-primary)">
-                                  Example:
-                                </span>
-                                <span className="font-mono select-all">
-                                  {activeMeta.defaultPrompt}
-                                </span>
-                                <button
-                                  type="button"
-                                  disabled={isStreaming}
-                                  onClick={() => {
-                                    setActivePreset(null);
-                                    setCustomPrompt(activeMeta.defaultPrompt);
-                                  }}
-                                  className="cursor-pointer rounded border border-(--ag-border-subtle) bg-(--ag-background-primary) px-1.5 py-0.5 text-[10px] font-medium text-(--ag-primary-text) hover:bg-(--ag-primary-background) disabled:opacity-50"
-                                >
-                                  Use example
-                                </button>
-                              </div>
-                            </form>
-                          </ReactTabPanel>
-                        </ReactTabs>
-
-                        <div className="flex justify-end pt-2">
-                          <ReactButton
-                            size="sm"
-                            variant="primary"
-                            shape="rounded"
-                            disabled={isStreaming}
-                            onClick={handleNextStep}
-                          >
-                            Next: Identity Details →
-                          </ReactButton>
-                        </div>
-                      </div>
-                    ) : null}
-                    {isOpen && (step === 2 || step === 3) ? (
-                      <div className="space-y-4">
-                        {stepValidationIssues.length > 0 ? (
-                          <ReactAlert
-                            variant="danger"
-                            borderedLeft={true}
-                            rounded={true}
-                          >
-                            <div className="space-y-1 text-xs">
-                              <p className="font-semibold">
-                                Please fix the following before continuing:
-                              </p>
-                              <ul className="list-disc pl-4 space-y-0.5">
-                                {stepValidationIssues.map((issue) => (
-                                  <li key={`${issue.field}-${issue.message}`}>
-                                    <span className="font-mono font-medium">
-                                      {issue.field}
-                                    </span>
-                                    : {issue.message}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          </ReactAlert>
-                        ) : null}
-
-                        <div className="rounded-lg">
-                          <AgA2uiSurface ref={surfaceRef} surface={surface} />
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 pt-2">
-                          <ReactButton
-                            size="sm"
-                            variant="secondary"
-                            shape="rounded"
-                            onClick={() =>
-                              handleStepSelect((step - 1) as WizardStepNumber)
-                            }
-                          >
-                            ← Back
-                          </ReactButton>
-                          <ReactButton
-                            size="sm"
-                            variant="primary"
-                            shape="rounded"
-                            onClick={handleNextStep}
-                          >
-                            {step === 2
-                              ? "Next: Provisioning →"
-                              : "Next: Compliance Review →"}
-                          </ReactButton>
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {isOpen && step === 4 ? (
-                      <div className="space-y-4">
-                        <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 space-y-2">
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-(--ag-text-secondary)">
-                            Live Data Model Summary ({activeMeta.shortLabel})
-                          </h3>
-                          {summaryEntries.length > 0 ? (
-                            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                              {summaryEntries.map(([key, val]) => (
-                                <div
-                                  key={key}
-                                  className="rounded border border-(--ag-border-subtle) bg-(--ag-background-primary) px-2.5 py-1.5"
-                                >
-                                  <dt className="font-mono text-[11px] text-(--ag-text-muted)">
-                                    /{key}
-                                  </dt>
-                                  <dd className="mt-0.5 font-mono font-semibold text-(--ag-text-primary) break-all">
-                                    {typeof val === "boolean"
-                                      ? val
-                                        ? "true"
-                                        : "false"
-                                      : String(val)}
-                                  </dd>
-                                </div>
-                              ))}
-                            </dl>
-                          ) : (
-                            <p className="text-xs text-(--ag-text-secondary)">
-                              No fields entered yet. Complete Steps 2 and 3 or
-                              click Fill Valid Sample above.
-                            </p>
-                          )}
-                        </div>
-
-                        {stepValidationIssues.length > 0 ? (
-                          <ReactAlert
-                            variant="danger"
-                            borderedLeft={true}
-                            rounded={true}
-                          >
-                            <div className="space-y-1 text-xs">
-                              <p className="font-semibold">
-                                Compliance attestation required:
-                              </p>
-                              <ul className="list-disc pl-4 space-y-0.5">
-                                {stepValidationIssues.map((issue) => (
-                                  <li key={`${issue.field}-${issue.message}`}>
-                                    {issue.message}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          </ReactAlert>
-                        ) : null}
-
-                        {submissionOutcome && !submissionOutcome.ok ? (
-                          <div
-                            role="status"
-                            className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
-                          >
-                            <p className="font-medium">
-                              {submissionOutcome.message}
-                            </p>
-                            {submissionOutcome.issues &&
-                            submissionOutcome.issues.length !== 0 ? (
-                              <ul className="mt-1.5 list-disc pl-5 text-xs space-y-0.5">
-                                {submissionOutcome.issues.map((issue) => (
-                                  <li key={`${issue.field}-${issue.message}`}>
-                                    <span className="font-mono font-semibold">
-                                      {issue.field}:
-                                    </span>{" "}
-                                    {issue.message}
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : null}
+                          <div className="rounded-lg">
+                            <AgA2uiSurface ref={surfaceRef} surface={surface} />
                           </div>
-                        ) : null}
 
-                        <div className="rounded-lg">
-                          <AgA2uiSurface ref={surfaceRef} surface={surface} />
+                          <div className="flex items-center justify-start pt-2">
+                            <ReactButton
+                              size="sm"
+                              variant="secondary"
+                              shape="rounded"
+                              onClick={() => handleStepSelect(3)}
+                            >
+                              ← Back to Provisioning
+                            </ReactButton>
+                          </div>
                         </div>
-
-                        <div className="flex items-center justify-start pt-2">
-                          <ReactButton
-                            size="sm"
-                            variant="secondary"
-                            shape="rounded"
-                            onClick={() => handleStepSelect(3)}
-                          >
-                            ← Back to Provisioning
-                          </ReactButton>
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
+                      ) : null}
+                    </div>
                   ) : null}
                 </ReactCollapsible>
               </div>

@@ -87,6 +87,11 @@ ag-timeline:not(:defined) {
   min-height: 6rem;
 }
 
+ag-timeline[compact] [slot="ag-marker"] {
+  width: var(--ag-space-8);
+  height: var(--ag-space-8);
+}
+
 ag-collapsible,
 ag-tabs,
 ag-tab-panel {
@@ -111,6 +116,10 @@ ag-collapsible::part(ag-collapsible-content) {
   background-color: var(--ag-background-primary);
   color: var(--ag-text-primary);
   border-radius: 0.5rem;
+}
+
+ag-collapsible::part(ag-collapsible-content) {
+  margin-block-end: 0;
 }
 
 ag-collapsible[data-locked="true"]::part(ag-collapsible-summary) {
