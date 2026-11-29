@@ -45,7 +45,7 @@ const PROVIDER_LINKS = {
   google: {
     label: "Google AI Studio",
     displayName: "Google Gemini",
-    model: "gemini-2.5-flash",
+    model: "gemini-3.8-flash",
     url: "https://aistudio.google.com",
     placeholder: "AIza...",
   },

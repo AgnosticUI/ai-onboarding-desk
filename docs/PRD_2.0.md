@@ -29,7 +29,7 @@ AgnosticUI React wrappers (`agnosticui-core/*/react` and `@agnosticui/a2ui-react
 * **Dependencies:** Remove `@ai-sdk/openai`; install `@ai-sdk/google` and `@ai-sdk/groq`.
 * **User Flow:**
   1. User opens `⋮` **Workspace Preferences** -> **Optional Free BYOK AI Key**.
-  2. User selects provider: **Google Gemini (`gemini-2.5-flash`)** or **Groq (`llama-3.3-70b-versatile`)**, sees direct links to obtain free keys without a credit card (`://google.com` / `://groq.com`), pastes their key (`AIza...` or `gsk_...`), and clicks **Apply** (persisted strictly in `window.sessionStorage`).
+  2. User selects provider: **Google Gemini (`gemini-3.8-flash`)** or **Groq (`llama-3.3-70b-versatile`)**, sees direct links to obtain free keys without a credit card (`://google.com` / `://groq.com`), pastes their key (`AIza...` or `gsk_...`), and clicks **Apply** (persisted strictly in `window.sessionStorage`).
   3. On stream submission, client sends `x-ai-provider` (`'google' | 'groq'`) and `x-ai-api-key` headers to `POST /api/agent` using an `AbortController` to cancel any in-flight stream if the user switches tabs rapidly.
 * **Backend Pipeline (`app/api/agent/route.ts`):**
   * Inject persona-specific required `@path` field contracts into `getCatalogSystemPrompt(resolvedPersonaId)` so LLM-generated surfaces always align with `validatePersonaSubmission()`.

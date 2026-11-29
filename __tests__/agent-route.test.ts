@@ -104,21 +104,21 @@ describe('app/api/agent/route.ts SSE endpoint', () => {
     expect(metaFrame['ag:meta'].fallbackReason).toBeNull();
   });
 
-  it('streams structured A2UI objects via @ai-sdk/google when x-ai-provider=google and x-ai-api-key are supplied', async () => {
+  it('streams structured A2UI objects via @ai-sdk/google with structuredOutputs: false and normalizes UAX #31 IDs', async () => {
     const catalog = getCatalogGovernance();
     streamTextMock.mockReturnValueOnce({
       output: Promise.resolve({
         createSurface: {
-          surfaceId: 'byok_google_fte_surface',
+          surfaceId: 'byok-google-contractor-surface',
         },
         updateComponents: {
           components: [
-            { id: 'root', component: 'AgCard', children: ['byok_title'] },
-            { id: 'byok_title', component: 'AgText', text: 'Gemini Generated FTE Surface' },
+            { id: 'root', component: 'AgCard', children: ['byok-title'] },
+            { id: 'byok-title', component: 'AgText', text: 'Gemini Generated Contractor Surface' },
           ],
         },
         updateDataModel: {
-          value: { fullName: 'Ada Lovelace', hardwareOs: 'linux-ubuntu' },
+          value: { contractorName: 'Grace Hopper', weeklyHours: 20 },
         },
       }),
       usage: Promise.resolve({
@@ -135,14 +135,26 @@ describe('app/api/agent/route.ts SSE endpoint', () => {
         'x-ai-api-key': 'AIza-test-google-key',
       },
       body: JSON.stringify({
-        personaId: 'fte',
-        prompt: 'Generate FTE surface via Gemini',
+        personaId: 'contractor',
       }),
     });
 
     const res = await POST(req);
     expect(res.status).toBe(200);
     expect(createGoogleMock).toHaveBeenCalledWith({ apiKey: 'AIza-test-google-key' });
+    expect(streamTextMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerOptions: {
+          google: {
+            structuredOutputs: false,
+            thinkingConfig: {
+              thinkingBudget: 0,
+            },
+          },
+        },
+      })
+    );
+
 
     const dataLines = parseSseLines(await res.text());
     expect(dataLines).toHaveLength(5);
@@ -151,19 +163,23 @@ describe('app/api/agent/route.ts SSE endpoint', () => {
     expect(doneMarker).toBe('[DONE]');
 
     const parsedCreate = JSON.parse(rawCreate) as {
-      createSurface: { catalogId: string };
+      createSurface: { catalogId: string; surfaceId: string };
     };
     const parsedComponents = JSON.parse(rawComponents) as {
-      updateComponents: { components: Array<{ text?: string }> };
+      updateComponents: { components: Array<{ id: string; text?: string; children?: string[] }> };
     };
     const parsedMeta = JSON.parse(rawMeta) as { 'ag:meta': AgentStreamMeta };
 
     expect(parsedCreate.createSurface.catalogId).toBe(catalog.catalogId);
+    expect(parsedCreate.createSurface.surfaceId).toBe('byok_google_contractor_surface');
+    expect(parsedComponents.updateComponents.components.at(0)?.children).toEqual(['byok_title']);
+    expect(parsedComponents.updateComponents.components.at(1)?.id).toBe('byok_title');
     expect(parsedComponents.updateComponents.components.at(1)?.text).toBe(
-      'Gemini Generated FTE Surface'
+      'Gemini Generated Contractor Surface'
     );
     expect(parsedMeta['ag:meta'].actualSource).toBe('byok-google');
-    expect(parsedMeta['ag:meta'].model).toBe('gemini-2.5-flash');
+    expect(parsedMeta['ag:meta'].model).toBe('gemini-3.8-flash');
+    expect(parsedMeta['ag:meta'].fallbackReason).toBeNull();
     expect(parsedMeta['ag:meta'].tokenUsage).toEqual({
       promptTokens: 120,
       completionTokens: 85,
@@ -216,4 +232,40 @@ describe('app/api/agent/route.ts SSE endpoint', () => {
     expect(parsedMeta['ag:meta'].fallbackReason).toBe('schema_guard');
     expect(parsedMeta['ag:meta'].resolvedPersonaId).toBe('vendor');
   });
+
+  it('classifies transient 503 high-demand stream errors captured via onError as rate_limited', async () => {
+    streamTextMock.mockImplementationOnce((options: { onError?: (event: { error: unknown }) => void }) => {
+      options.onError?.({
+        error: new Error('This model is currently experiencing high demand (503 UNAVAILABLE).'),
+      });
+      return {
+        output: Promise.reject(new Error('No output generated. Check the stream for errors.')),
+        usage: Promise.resolve({ inputTokens: 0, outputTokens: 0 }),
+      };
+    });
+
+    const req = new Request('http://localhost/api/agent', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-ai-provider': 'google',
+        'x-ai-api-key': 'AIza-test-google-key',
+      },
+      body: JSON.stringify({
+        personaId: 'contractor',
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+
+    const dataLines = parseSseLines(await res.text());
+    const [, , , rawMeta] = dataLines;
+    const parsedMeta = JSON.parse(rawMeta) as { 'ag:meta': AgentStreamMeta };
+
+    expect(parsedMeta['ag:meta'].actualSource).toBe('byok-fallback');
+    expect(parsedMeta['ag:meta'].model).toBe('gemini-3.8-flash');
+    expect(parsedMeta['ag:meta'].fallbackReason).toBe('rate_limited');
+  });
+
 });

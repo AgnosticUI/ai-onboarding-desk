@@ -15,14 +15,14 @@ describe('lib/sse-client SSE wire frame parser', () => {
 
     const chunk2 =
       '{"surfaceId":"s1","path":"/","value":{}}}\n\n' +
-      'data: {"ag:meta":{"actualSource":"byok-google","resolvedPersonaId":"fte","model":"gemini-2.5-flash","fallbackReason":null,"latencyMs":42,"tokenUsage":{"promptTokens":100,"completionTokens":60}}}\n\n' +
+      'data: {"ag:meta":{"actualSource":"byok-google","resolvedPersonaId":"fte","model":"gemini-3.8-flash","fallbackReason":null,"latencyMs":42,"tokenUsage":{"promptTokens":100,"completionTokens":60}}}\n\n' +
       'data: [DONE]\n\n';
     const secondPass = parseSseChunkBuffer(firstPass.remainder, chunk2);
     expect(secondPass.messages).toHaveLength(1);
     expect(secondPass.meta).toEqual({
       actualSource: 'byok-google',
       resolvedPersonaId: 'fte',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
       fallbackReason: null,
       latencyMs: 42,
       tokenUsage: { promptTokens: 100, completionTokens: 60 },

@@ -77,7 +77,7 @@ function formatStreamSourceBadge(
     const providerLabel =
       configuredByok.provider === "groq"
         ? "Groq · llama-3.3-70b-versatile"
-        : "Google Gemini · gemini-2.5-flash";
+        : "Google Gemini · gemini-3.8-flash";
     const isActiveStream =
       meta?.actualSource === "byok-google" ||
       meta?.actualSource === "byok-groq" ||
@@ -299,7 +299,6 @@ export function AgentSurfaceIsland({
         headers["x-ai-api-key"] = byokKey;
         headers["x-ai-provider"] = byokProvider;
       }
-
       const response = await fetch("/api/agent", {
         method: "POST",
         headers,

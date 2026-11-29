@@ -55,7 +55,7 @@ interface StructuredSurfacePayload {
   };
 }
 
-const GOOGLE_MODEL_ID = 'gemini-2.5-flash' as const;
+const GOOGLE_MODEL_ID = 'gemini-3.8-flash' as const;
 const GROQ_MODEL_ID = 'llama-3.3-70b-versatile' as const;
 const BUILTIN_MODEL_ID = 'deterministic-compiler-v1' as const;
 const UAX31_ID_REGEX = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -91,6 +91,7 @@ const A2UI_SURFACE_OUTPUT_SCHEMA = jsonSchema<StructuredSurfacePayload>({
               id: { type: 'string' },
               component: { type: 'string' },
             },
+            additionalProperties: true,
           },
         },
       },
@@ -101,6 +102,7 @@ const A2UI_SURFACE_OUTPUT_SCHEMA = jsonSchema<StructuredSurfacePayload>({
       properties: {
         value: {
           type: 'object',
+          additionalProperties: true,
         },
       },
     },
@@ -115,19 +117,33 @@ function resolveByokProvider(headerValue: string | null): ByokProviderId {
   return headerValue?.trim().toLowerCase() === 'groq' ? 'groq' : 'google';
 }
 
+function normalizeUax31Id(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const normalized = trimmed.replace(/[^A-Za-z0-9_]/g, '_');
+  const prefixed = /^[A-Za-z_]/.test(normalized) ? normalized : `id_${normalized}`;
+  return UAX31_ID_REGEX.test(prefixed) ? prefixed : null;
+}
+
 function classifyProviderError(error: unknown): Exclude<StreamFallbackReason, null> {
   const message =
     error instanceof Error
-      ? error.message.toLowerCase()
+      ? `${error.name} ${error.message}`.toLowerCase()
       : typeof error === 'string'
         ? error.toLowerCase()
         : '';
 
   if (
     message.includes('429') ||
+    message.includes('503') ||
     message.includes('rate limit') ||
     message.includes('rate_limit') ||
-    message.includes('quota')
+    message.includes('quota') ||
+    message.includes('high demand') ||
+    message.includes('unavailable') ||
+    message.includes('overloaded') ||
+    message.includes('maxretriesexceeded')
   ) {
     return 'rate_limited';
   }
@@ -147,14 +163,17 @@ function classifyProviderError(error: unknown): Exclude<StreamFallbackReason, nu
   return 'schema_guard';
 }
 
+
 function sanitizeStructuredSurface(
   raw: unknown
 ): [A2uiWireMessage, A2uiWireMessage, A2uiWireMessage] | null {
-  if (typeof raw !== 'object' || raw === null) return null;
+  if (typeof raw !== 'object' || raw === null) {
+    return null;
+  }
   const candidate = raw as Partial<StructuredSurfacePayload>;
 
-  const rawSurfaceId = candidate.createSurface?.surfaceId;
-  if (typeof rawSurfaceId !== 'string' || !UAX31_ID_REGEX.test(rawSurfaceId)) {
+  const normalizedSurfaceId = normalizeUax31Id(candidate.createSurface?.surfaceId);
+  if (!normalizedSurfaceId) {
     return null;
   }
 
@@ -163,22 +182,53 @@ function sanitizeStructuredSurface(
     return null;
   }
 
-  let hasRoot = false;
+  const idMap = new Map<string, string>();
+  const intermediateComponents: Array<Record<string, unknown>> = [];
+
   for (const item of rawComponents) {
-    if (typeof item !== 'object' || item === null) return null;
-    const comp = item as { id?: unknown; component?: unknown };
-    if (typeof comp.id !== 'string' || !UAX31_ID_REGEX.test(comp.id)) {
+    if (typeof item !== 'object' || item === null) {
+      return null;
+    }
+    const comp = item as Record<string, unknown>;
+    const normalizedId = normalizeUax31Id(comp.id);
+    if (!normalizedId) {
       return null;
     }
     if (typeof comp.component !== 'string' || !isAllowedCatalogComponent(comp.component)) {
       return null;
     }
-    if (comp.id === 'root') {
-      hasRoot = true;
+    if (typeof comp.id === 'string') {
+      idMap.set(comp.id, normalizedId);
     }
+    intermediateComponents.push({
+      ...comp,
+      id: normalizedId,
+    });
   }
 
-  if (!hasRoot) return null;
+  let hasRoot = false;
+  const sanitizedComponents: A2uiComponentDef[] = intermediateComponents.map((comp) => {
+    const nextComp: Record<string, unknown> = { ...comp };
+    if (nextComp.id === 'root') {
+      hasRoot = true;
+    }
+    if (Array.isArray(nextComp.children)) {
+      nextComp.children = nextComp.children.map((childId) =>
+        typeof childId === 'string'
+          ? (idMap.get(childId) ?? normalizeUax31Id(childId) ?? childId)
+          : childId
+      );
+    }
+    if (typeof nextComp.child === 'string') {
+      nextComp.child =
+        idMap.get(nextComp.child) ?? normalizeUax31Id(nextComp.child) ?? nextComp.child;
+    }
+    return nextComp as A2uiComponentDef;
+  });
+
+  if (!hasRoot) {
+    return null;
+  }
 
   const rawValue = candidate.updateDataModel?.value;
   if (typeof rawValue !== 'object' || rawValue === null || Array.isArray(rawValue)) {
@@ -189,7 +239,7 @@ function sanitizeStructuredSurface(
     {
       version: A2UI_PROTOCOL_VERSION,
       createSurface: {
-        surfaceId: rawSurfaceId,
+        surfaceId: normalizedSurfaceId,
         catalogId: AGNOSTIC_CATALOG_ID,
         sendDataModel: true,
       },
@@ -197,20 +247,21 @@ function sanitizeStructuredSurface(
     {
       version: A2UI_PROTOCOL_VERSION,
       updateComponents: {
-        surfaceId: rawSurfaceId,
-        components: rawComponents,
+        surfaceId: normalizedSurfaceId,
+        components: sanitizedComponents,
       },
     },
     {
       version: A2UI_PROTOCOL_VERSION,
       updateDataModel: {
-        surfaceId: rawSurfaceId,
+        surfaceId: normalizedSurfaceId,
         path: '/',
         value: rawValue,
       },
     },
   ];
 }
+
 function createDeterministicStream(
   resolvedPersonaId: OnboardingPersonaId,
   customPrompt: string | undefined,
@@ -256,7 +307,7 @@ function createByokStream(
     `Target Onboarding Persona: ${persona.label} (${persona.id})`,
     `Scenario Summary: ${persona.summary}`,
     `User Request: ${customPrompt ?? persona.defaultPrompt}`,
-    'Generate a governed A2UI v1.0 surface object with createSurface, updateComponents, and updateDataModel.',
+    'Respond ONLY with a valid JSON object matching { "createSurface": { "surfaceId": string }, "updateComponents": { "components": [...] }, "updateDataModel": { "value": { ... } } }.',
   ].join('\n');
 
   return new ReadableStream<Uint8Array>({
@@ -266,6 +317,7 @@ function createByokStream(
         provider === 'groq' ? 'byok-groq' : 'byok-google';
       let fallbackReason: StreamFallbackReason = null;
       let tokenUsage: AgentStreamMeta['tokenUsage'] = null;
+      let streamError: unknown = null;
 
       try {
         const result = streamText({
@@ -273,6 +325,22 @@ function createByokStream(
           system: getCatalogSystemPrompt(resolvedPersonaId),
           prompt,
           output: Output.object({ schema: A2UI_SURFACE_OUTPUT_SCHEMA }),
+          maxRetries: 1,
+          ...(provider === 'google'
+            ? {
+                providerOptions: {
+                  google: {
+                    structuredOutputs: false,
+                    thinkingConfig: {
+                      thinkingBudget: 0,
+                    },
+                  },
+                },
+              }
+            : {}),
+          onError({ error }) {
+            streamError = error;
+          },
           abortSignal,
         });
 
@@ -283,7 +351,11 @@ function createByokStream(
           messagesToEmit = sanitized;
           try {
             const usage = await result.usage;
-            if (usage && typeof usage.inputTokens === 'number' && typeof usage.outputTokens === 'number') {
+            if (
+              usage &&
+              typeof usage.inputTokens === 'number' &&
+              typeof usage.outputTokens === 'number'
+            ) {
               tokenUsage = {
                 promptTokens: usage.inputTokens,
                 completionTokens: usage.outputTokens,
@@ -293,26 +365,14 @@ function createByokStream(
             tokenUsage = null;
           }
         } else {
-          console.warn('[agent/route] BYOK output failed sanitizeStructuredSurface:', {
-            provider,
-            modelId,
-            resolvedPersonaId,
-          });
           actualSource = 'byok-fallback';
           fallbackReason = 'schema_guard';
           messagesToEmit = compilePersonaSurface(resolvedPersonaId, customPrompt);
         }
       } catch (error) {
-        console.error('[agent/route] BYOK stream error:', {
-          provider,
-          modelId,
-          resolvedPersonaId,
-          keyLength: apiKey.length,
-          keyPrefix: apiKey.slice(0, 4),
-          error,
-        });
+        const rootError = streamError ?? error;
         actualSource = 'byok-fallback';
-        fallbackReason = classifyProviderError(error);
+        fallbackReason = classifyProviderError(rootError);
         messagesToEmit = compilePersonaSurface(resolvedPersonaId, customPrompt);
       }
 

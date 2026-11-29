@@ -26,10 +26,10 @@ Follow `docs/SESSION_RULES.md` and `docs/PRD_2.0.md` strictly:
 ### Symptom
 When a valid Google Gemini BYOK API key is entered and applied:
 1. Open `⋮` **Workspace Preferences** -> click **Clear** (if any previous key existed) -> paste a valid Google Gemini key (`AIza...`) -> click **Apply**.
-   - **Result (Expected):** The `<ReactBadge>` in the `Tailor Generative Surface` `<form>` header immediately updates to **`Google Gemini · gemini-2.5-flash (Ready)`**.
+   - **Result (Expected):** The `<ReactBadge>` in the `Tailor Generative Surface` `<form>` header immediately updates to **`Google Gemini · gemini-3.8-flash (Ready)`**.
 2. Click a different persona button in the `aria-label="Onboarding persona selector"` button group (e.g., switching from **FTE** to **Contractor**, **Vendor**, or **Ops Admin**).
-   - **Actual Result:** `handleSelectPersona` triggers `streamPersonaSurface(nextPersona, "")`, which hits `POST /api/agent` with `x-ai-api-key` + `x-ai-provider: google`, and the badge switches to **`Built-in Fallback · schema_guard`** instead of **`Google Gemini · gemini-2.5-flash (Active)`**.
-   - **Expected Result:** Switching between the 4 personas (or streaming with a valid Gemini/Groq key) should either succeed with live LLM output (`Google Gemini · gemini-2.5-flash (Active)`) or, if Google Gemini's structured output API rejects the JSON schema, we must fix the schema so Gemini structured output succeeds cleanly!
+   - **Actual Result:** `handleSelectPersona` triggers `streamPersonaSurface(nextPersona, "")`, which hits `POST /api/agent` with `x-ai-api-key` + `x-ai-provider: google`, and the badge switches to **`Built-in Fallback · schema_guard`** instead of **`Google Gemini · gemini-3.8-flash (Active)`**.
+   - **Expected Result:** Switching between the 4 personas (or streaming with a valid Gemini/Groq key) should either succeed with live LLM output (`Google Gemini · gemini-3.8-flash (Active)`) or, if Google Gemini's structured output API rejects the JSON schema, we must fix the schema so Gemini structured output succeeds cleanly!
 
 ### Root-Cause Findings & Technical Premises
 1. **Why it shifted from `invalid_api_key` to `schema_guard`:**
@@ -49,5 +49,5 @@ When a valid Google Gemini BYOK API key is entered and applied:
 ## Pre-Push Checklist (After Bug Fix)
 1. Run Tier 1 gate: `pnpm typegen && pnpm lint && pnpm test && pnpm build`.
 2. Run Tier 2 browser gate: `pnpm test:e2e` and `pnpm test:ui && pnpm test:ui:detail`.
-3. Manually spot-check switching across all 4 personas in `pnpm dev` with a valid Gemini key (`Google Gemini · gemini-2.5-flash (Active)`) and clicking **Clear** (`Built-in Compiler · Instant`).
+3. Manually spot-check switching across all 4 personas in `pnpm dev` with a valid Gemini key (`Google Gemini · gemini-3.8-flash (Active)`) and clicking **Clear** (`Built-in Compiler · Instant`).
 4. Commit and `git push -u origin main` to verify `.github/workflows/ci.yml` on GitHub.
