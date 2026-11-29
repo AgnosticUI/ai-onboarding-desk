@@ -16,7 +16,48 @@ export interface ScenarioPreset {
   readonly label: string;
   readonly personaId: OnboardingPersonaId;
   readonly prompt: string;
+  readonly prefilledSummary: string;
+  readonly remainingSummary: string;
 }
+
+export const SCENARIO_PRESETS: readonly ScenarioPreset[] = Object.freeze([
+  Object.freeze({
+    id: 'preset-fte-linux',
+    label: 'Linux Staff Engineer + GitHub/Slack',
+    personaId: 'fte',
+    prompt:
+      'Onboard a Full-Time Linux Staff Engineer starting Monday with Ubuntu workstation, GitHub, and Slack.',
+    prefilledSummary: 'Workstation OS (Ubuntu Linux), GitHub & Slack provisioning toggles',
+    remainingSummary: 'Full Name, Corporate Email, Benefits Tier, and Security Policy checkbox',
+  }),
+  Object.freeze({
+    id: 'preset-contractor-w9',
+    label: '20h/wk Security Contractor (W-9)',
+    personaId: 'contractor',
+    prompt:
+      'Generate external contractor onboarding with W-9 tax ID validation, 20h/wk hour cap, and NDA gate.',
+    prefilledSummary: 'Weekly Hour Cap (20 hrs/wk) and Least-Privilege Access Scope',
+    remainingSummary: 'Contractor Name, Contact Email, Entity/LLC Name, W-9/EIN Tax ID, and NDA checkbox',
+  }),
+  Object.freeze({
+    id: 'preset-vendor-soc2',
+    label: 'SOC2 Webhook Vendor Partner',
+    personaId: 'vendor',
+    prompt:
+      'Onboard an enterprise SOC2 vendor partner with API sandbox scope and HTTPS webhook callback URL.',
+    prefilledSummary: 'API Sandbox Scope for webhook integration',
+    remainingSummary: 'Organization Name, Technical Contact Email, HTTPS Webhook URL, and SOC2 attestation',
+  }),
+  Object.freeze({
+    id: 'preset-ops-12h',
+    label: 'Strict 12h Dual-Approval Ops Policy',
+    personaId: 'ops-policy',
+    prompt:
+      'Configure a strict 12h dual-approval Ops Admin SLA policy guardrail for contractor cohorts.',
+    prefilledSummary: 'Target Cohort (Contractor), Approval SLA (12h), and Dual-Approval Guardrail toggle',
+    remainingSummary: 'Ops Admin Email and Policy Rule Notes',
+  }),
+]);
 
 export const PERSONA_METADATA: Readonly<Record<OnboardingPersonaId, PersonaMetadata>> =
   Object.freeze({
@@ -67,37 +108,6 @@ export const PERSONA_LIST: readonly PersonaMetadata[] = Object.freeze([
   PERSONA_METADATA.contractor,
   PERSONA_METADATA.vendor,
   PERSONA_METADATA['ops-policy'],
-]);
-
-export const SCENARIO_PRESETS: readonly ScenarioPreset[] = Object.freeze([
-  Object.freeze({
-    id: 'preset-fte-linux',
-    label: 'Linux Staff Engineer + GitHub/Slack',
-    personaId: 'fte',
-    prompt:
-      'Onboard a Full-Time Linux Staff Engineer starting Monday with Ubuntu workstation, GitHub, and Slack.',
-  }),
-  Object.freeze({
-    id: 'preset-contractor-w9',
-    label: '20h/wk Security Contractor (W-9)',
-    personaId: 'contractor',
-    prompt:
-      'Generate external contractor onboarding with W-9 tax ID validation, 20h/wk hour cap, and NDA gate.',
-  }),
-  Object.freeze({
-    id: 'preset-vendor-soc2',
-    label: 'SOC2 Webhook Vendor Partner',
-    personaId: 'vendor',
-    prompt:
-      'Onboard an enterprise SOC2 vendor partner with API sandbox scope and HTTPS webhook callback URL.',
-  }),
-  Object.freeze({
-    id: 'preset-ops-12h',
-    label: 'Strict 12h Dual-Approval Ops Policy',
-    personaId: 'ops-policy',
-    prompt:
-      'Configure a strict 12h dual-approval Ops Admin SLA policy guardrail for contractor cohorts.',
-  }),
 ]);
 
 const PERSONA_INTENT_RULES: ReadonlyArray<{

@@ -8,6 +8,59 @@ Rather than rendering static, one-size-fits-all forms, the desk streams governed
 
 ## Architecture: W.I.R.E. Primitives & Next.js 16 PPR
 
+### End-to-End Generative A2UI Flow
+
+#### 1. Zero-Config Deterministic & BYOK Gemini Streaming (`POST /api/agent`)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as AgentSurfaceIsland<br/>(Client Leaf)
+    participant API as POST /api/agent<br/>(Route Handler)
+    participant SDK as Vercel AI SDK<br/>(@ai-sdk/google)
+    participant Guard as A2UI Catalog &<br/>Compiler Guard
+    participant Surface as <AgA2uiSurface><br/>(Lit + FACE)
+
+    User->>UI: Click Scenario Preset or submit prompt
+    UI->>API: POST /api/agent { personaId, prompt } (+ optional x-ai-api-key)
+    API->>API: detectPersonaFromPrompt()
+
+    alt No BYOK key (Zero-Config Mode)
+        API->>Guard: compilePersonaSurface(resolvedPersonaId, prompt)
+    else Google Gemini BYOK Key Present
+        API->>SDK: streamText() + Output.object(A2UI_SURFACE_OUTPUT_SCHEMA)
+        SDK-->>API: Structured JSON surface
+        API->>Guard: sanitizeStructuredSurface() (UAX #31 IDs + Catalog Whitelist)
+        opt Invalid schema, rate limit, or bad key
+            Guard->>Guard: Fallback to compilePersonaSurface() + fallbackReason
+        end
+    end
+
+    API-->>UI: SSE: createSurface -> updateComponents -> updateDataModel -> ag:meta -> [DONE]
+    UI->>Surface: processMessages() (incremental Lit render)
+    Surface-->>User: Interactive AgnosticUI v2.0 surface rendered
+```
+
+#### 2. Closed-Loop FACE Validation & Server Action Persistence
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant Surface as <AgA2uiSurface><br/>(ElementInternals)
+    participant UI as AgentSurfaceIsland
+    participant Action as submitOnboardingAction<br/>("use server")
+    participant Store as lib/store.ts &<br/>RequestLedger (RSC)
+
+    User->>Surface: Complete fields & click Submit
+    Surface->>Surface: validate(true) -> ElementInternals.reportValidity()
+    Surface->>UI: onAction(getDataModel())
+    UI->>Action: submitOnboardingAction(personaId, dataModel)
+    Action->>Action: validatePersonaSubmission() (independent server check)
+    Action->>Store: Append record + immutable audit trail & revalidatePath('/')
+    Action-->>UI: { ok: true, requestId }
+    UI-->>User: Render "Open Audit Record ->" link & updated RSC ledger
+```
+
 The application enforces strict server/client boundaries across Next.js 16's four architectural primitives (**W**rite, **I**nteract, **R**ead, **E**xpose) with **Cache Components** and **Partial Prerendering (`cacheComponents: true`)** enabled:
 
 | Primitive | Files | Responsibility |

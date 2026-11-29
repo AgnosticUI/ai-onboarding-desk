@@ -6,6 +6,7 @@ import {
   useA2uiSurface,
   type A2uiWireMessage,
 } from "@agnosticui/a2ui-react";
+import { WireInspectorDrawer } from "@/components/client/WireInspectorDrawer";
 import { ReactAlert, type ReactAlertProps } from "agnosticui-core/alert/react";
 import { ReactBadge, type ReactBadgeProps } from "agnosticui-core/badge/react";
 import Link from "next/link";
@@ -159,6 +160,7 @@ export function AgentSurfaceIsland({
 }: AgentSurfaceIslandProps) {
   const [selectedPersona, setSelectedPersona] =
     useState<OnboardingPersonaId>(initialPersonaId);
+  const [activePreset, setActivePreset] = useState<ScenarioPreset | null>(null);
   const [customPrompt, setCustomPrompt] = useState<string>("");
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const [streamError, setStreamError] = useState<string | null>(null);
@@ -432,12 +434,14 @@ export function AgentSurfaceIsland({
   }, [wireFrames, liveSnapshot, streamSource, streamMeta]);
 
   function handleSelectPersona(nextPersona: OnboardingPersonaId) {
+    setActivePreset(null);
     setSelectedPersona(nextPersona);
     setCustomPrompt("");
     void streamPersonaSurface(nextPersona, "");
   }
 
   function handleSelectPreset(preset: ScenarioPreset) {
+    setActivePreset(preset);
     setSelectedPersona(preset.personaId);
     setCustomPrompt(preset.prompt);
     void streamPersonaSurface(preset.personaId, preset.prompt);
@@ -445,6 +449,9 @@ export function AgentSurfaceIsland({
 
   function handlePromptSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (activePreset && customPrompt.trim() !== activePreset.prompt) {
+      setActivePreset(null);
+    }
     void streamPersonaSurface(selectedPersona, customPrompt);
   }
 
@@ -637,6 +644,88 @@ export function AgentSurfaceIsland({
           </div>
         ) : null}
       </form>
+      
+      {/* 4-Step Live A2UI Architecture Flow */}
+            {/* 4-Step Live A2UI Architecture Flow */}
+      <div
+        aria-label="A2UI generative pipeline flow"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-2 rounded-lg border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-2.5 text-xs"
+      >
+        {[
+          {
+            step: "1. Intent & Request",
+            detail: `POST /api/agent (${activeMeta.shortLabel})`,
+            done: true,
+          },
+          {
+            step: "2. Engine / AI SDK",
+            detail:
+              streamMeta?.actualSource === "byok-google"
+                ? "Vercel AI SDK · Gemini"
+                : "Deterministic Compiler",
+            done: !isStreaming,
+          },
+          {
+            step: "3. A2UI v1.0 Guard",
+            detail:
+              streamMeta?.fallbackReason === "schema_guard"
+                ? "Fallback · Schema Guarded"
+                : "Catalog & UAX #31 Valid",
+            done: !isStreaming && wireFrames.length > 0,
+          },
+          {
+            step: "4. AgnosticUI FACE",
+            detail: `${wireFrames.length} SSE frames · ElementInternals`,
+            done: !isStreaming && wireFrames.length > 0,
+          },
+        ].map((node) => (
+          <div
+            key={node.step}
+            className={`rounded-md border px-2.5 py-1.5 transition-colors ${
+              isStreaming
+                ? "border-(--ag-primary-border) bg-(--ag-primary-background)"
+                : node.done
+                  ? "border-(--ag-border-subtle)"
+                  : "border-(--ag-border-subtle) opacity-75"
+            }`}
+          >
+            <div className="font-semibold text-(--ag-text-primary)">
+              {node.step}
+            </div>
+            <div className="mt-0.5 truncate font-mono text-[11px] text-(--ag-text-secondary)">
+              {isStreaming ? "Streaming..." : node.detail}
+            </div>
+          </div>
+        ))}
+      </div>
+
+
+      {/* Preset Guidance Callout */}
+      {activePreset ? (
+        <ReactAlert variant="info" borderedLeft={true} rounded={true}>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+            <div className="space-y-0.5">
+              <p className="font-semibold">
+                Preset Active: {activePreset.label}
+              </p>
+              <p>
+                <strong>Pre-populated:</strong> {activePreset.prefilledSummary}.
+              </p>
+              <p>
+                <strong>Still required:</strong> {activePreset.remainingSummary}.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={isStreaming}
+              onClick={handleFillValidSample}
+              className="shrink-0 cursor-pointer rounded-md border border-(--ag-primary-border) bg-(--ag-background-primary) px-3 py-1.5 text-xs font-semibold text-(--ag-primary-text) hover:bg-(--ag-primary-background) disabled:opacity-50"
+            >
+              Auto-Fill Remaining Fields
+            </button>
+          </div>
+        </ReactAlert>
+      ) : null}
       {fallbackGuidance ? (
         <ReactAlert
           variant={fallbackGuidance.variant}
@@ -702,6 +791,19 @@ export function AgentSurfaceIsland({
       <div className="rounded-lg min-h-136">
         <AgA2uiSurface ref={surfaceRef} surface={surface} />
       </div>
+
+      <WireInspectorDrawer
+        messages={wireFrames}
+        liveDataModel={liveSnapshot}
+        streamSource={
+          streamSource as
+            | "byok-google"
+            | "built-in"
+            | "byok-fallback"
+            | "initial-ssr"
+        }
+        streamMeta={streamMeta}
+      />
     </div>
   );
 }
