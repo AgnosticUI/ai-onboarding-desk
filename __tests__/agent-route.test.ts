@@ -228,7 +228,7 @@ describe('app/api/agent/route.ts SSE endpoint', () => {
 
     expect(parsedCreate.createSurface.surfaceId).toBe('onboarding_vendor_surface');
     expect(parsedMeta['ag:meta'].actualSource).toBe('byok-fallback');
-    expect(parsedMeta['ag:meta'].model).toBe('llama-3.3-70b-versatile');
+    expect(parsedMeta['ag:meta'].model).toBe('openai/gpt-oss-120b');
     expect(parsedMeta['ag:meta'].fallbackReason).toBe('schema_guard');
     expect(parsedMeta['ag:meta'].resolvedPersonaId).toBe('vendor');
   });

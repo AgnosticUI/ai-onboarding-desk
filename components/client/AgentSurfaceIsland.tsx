@@ -6,10 +6,15 @@ import {
   useA2uiSurface,
   type A2uiWireMessage,
 } from "@agnosticui/a2ui-react";
+import { ReactAlert, type ReactAlertProps } from "agnosticui-core/alert/react";
 import { ReactBadge, type ReactBadgeProps } from "agnosticui-core/badge/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { AgentStreamMeta, ByokProviderId } from "@/app/api/agent/route";
+import type {
+  AgentStreamMeta,
+  ByokProviderId,
+  StreamFallbackReason,
+} from "@/app/api/agent/route";
 import {
   BYOK_CHANGED_EVENT,
   BYOK_PROVIDER_SESSION_STORAGE_KEY,
@@ -51,6 +56,12 @@ interface ConfiguredByokState {
   hasKey: boolean;
 }
 
+interface FallbackGuidance {
+  variant: NonNullable<ReactAlertProps["variant"]>;
+  title: string;
+  description: string;
+}
+
 function pauseMs(ms: number): Promise<void> {
   return new Promise((resolve) => {
     window.setTimeout(resolve, ms);
@@ -61,23 +72,64 @@ function toSurfaceId(personaId: OnboardingPersonaId): string {
   return `onboarding_${personaId.replace(/[^A-Za-z0-9_]/g, "_")}_surface`;
 }
 
+function getProviderDisplayLabel(provider: ByokProviderId): string {
+  return provider === "groq"
+    ? "Groq · openai/gpt-oss-120b"
+    : "Google Gemini · gemini-3.8-flash";
+}
+
+function getFallbackGuidance(
+  reason: Exclude<StreamFallbackReason, null>,
+  model: string,
+): FallbackGuidance {
+  switch (reason) {
+    case "invalid_api_key":
+      return {
+        variant: "danger",
+        title: `API key rejected by ${model}`,
+        description:
+          "Your workspace loaded safely using the built-in compiler. Open the top-right ⋮ menu to update or clear your BYOK key—BYOK retries are paused until the key is updated.",
+      };
+    case "rate_limited":
+      return {
+        variant: "warning",
+        title: `${model} is temporarily busy or rate-limited`,
+        description:
+          "Your surface was compiled instantly using the built-in deterministic fallback so you can keep working. We will automatically retry the provider on your next request.",
+      };
+    case "schema_guard":
+      return {
+        variant: "info",
+        title: `${model} output guarded by A2UI v1.0 schema check`,
+        description:
+          "The provider returned an incomplete or unapproved component structure, so the built-in compiler rendered a guaranteed-valid surface instead.",
+      };
+  }
+}
+
 function formatStreamSourceBadge(
   streamSource: string,
   meta: AgentStreamMeta | null,
   configuredByok: ConfiguredByokState,
+  pausedInvalidKey: boolean,
 ): { label: string; variant: ReactBadgeProps["variant"] } {
   if (meta?.actualSource === "byok-fallback") {
+    const reason = meta.fallbackReason ?? "provider_error";
     return {
-      label: `Built-in Fallback · ${meta.fallbackReason ?? "provider_error"}`,
-      variant: "warning",
+      label: `Built-in Fallback · ${reason}`,
+      variant: reason === "invalid_api_key" ? "danger" : "warning",
+    };
+  }
+
+  if (configuredByok.hasKey && pausedInvalidKey) {
+    return {
+      label: "Built-in Fallback · invalid_api_key",
+      variant: "danger",
     };
   }
 
   if (configuredByok.hasKey) {
-    const providerLabel =
-      configuredByok.provider === "groq"
-        ? "Groq · llama-3.3-70b-versatile"
-        : "Google Gemini · gemini-3.8-flash";
+    const providerLabel = getProviderDisplayLabel(configuredByok.provider);
     const isActiveStream =
       meta?.actualSource === "byok-google" ||
       meta?.actualSource === "byok-groq" ||
@@ -125,6 +177,9 @@ export function AgentSurfaceIsland({
     useState<A2uiWireMessage[]>(initialMessages);
   const [streamSource, setStreamSource] = useState<string>("initial-ssr");
   const [streamMeta, setStreamMeta] = useState<AgentStreamMeta | null>(null);
+  const [dismissedFallbackBanner, setDismissedFallbackBanner] =
+    useState<boolean>(false);
+  const [pausedInvalidKey, setPausedInvalidKey] = useState<boolean>(false);
   const [configuredByok, setConfiguredByok] = useState<ConfiguredByokState>({
     provider: "google",
     hasKey: false,
@@ -235,6 +290,8 @@ export function AgentSurfaceIsland({
       const detail = (
         event as CustomEvent<{ provider?: ByokProviderId; hasKey?: boolean }>
       ).detail;
+      setPausedInvalidKey(false);
+      setDismissedFallbackBanner(false);
       if (detail && typeof detail.hasKey === "boolean") {
         setConfiguredByok({
           provider: detail.provider === "groq" ? "groq" : "google",
@@ -291,14 +348,17 @@ export function AgentSurfaceIsland({
       // Ignore restricted storage contexts
     }
 
+    const shouldSendByokKey = Boolean(byokKey) && !pausedInvalidKey;
+
     try {
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };
-      if (byokKey) {
+      if (shouldSendByokKey) {
         headers["x-ai-api-key"] = byokKey;
         headers["x-ai-provider"] = byokProvider;
       }
+
       const response = await fetch("/api/agent", {
         method: "POST",
         headers,
@@ -312,7 +372,7 @@ export function AgentSurfaceIsland({
         throw new Error(`Agent stream failed with HTTP ${response.status}`);
       }
 
-      setStreamSource(byokKey ? `byok-${byokProvider}` : "built-in");
+      setStreamSource(shouldSendByokKey ? `byok-${byokProvider}` : "built-in");
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -334,6 +394,13 @@ export function AgentSurfaceIsland({
           latestMeta = parsed.meta;
           setStreamMeta(parsed.meta);
           setStreamSource(parsed.meta.actualSource);
+          setDismissedFallbackBanner(false);
+          if (
+            parsed.meta.actualSource === "byok-fallback" &&
+            parsed.meta.fallbackReason === "invalid_api_key"
+          ) {
+            setPausedInvalidKey(true);
+          }
           if (parsed.meta.resolvedPersonaId !== predictedPersona) {
             setSelectedPersona(parsed.meta.resolvedPersonaId);
           }
@@ -366,6 +433,7 @@ export function AgentSurfaceIsland({
       setIsStreaming(false);
     }
   }
+
   useEffect(() => {
     window.dispatchEvent(
       new CustomEvent("ag:a2ui-wire-snapshot", {
@@ -445,7 +513,26 @@ export function AgentSurfaceIsland({
     streamSource,
     streamMeta,
     configuredByok,
+    pausedInvalidKey,
   );
+
+  const activeFallbackReason: Exclude<StreamFallbackReason, null> | null =
+    streamMeta?.actualSource === "byok-fallback" && streamMeta.fallbackReason
+      ? streamMeta.fallbackReason
+      : configuredByok.hasKey && pausedInvalidKey
+        ? "invalid_api_key"
+        : null;
+
+  const activeFallbackModel =
+    streamMeta?.model ??
+    (configuredByok.provider === "groq"
+      ? "openai/gpt-oss-120b"
+      : "gemini-3.8-flash");
+
+  const fallbackGuidance =
+    activeFallbackReason && !dismissedFallbackBanner
+      ? getFallbackGuidance(activeFallbackReason, activeFallbackModel)
+      : null;
 
   return (
     <div className="space-y-4">
@@ -519,7 +606,6 @@ export function AgentSurfaceIsland({
             {sourceBadge.label}
           </ReactBadge>
         </div>
-
         <div className="flex flex-col sm:flex-row gap-2">
           <input
             id="onboarding-agent-prompt"
@@ -571,16 +657,34 @@ export function AgentSurfaceIsland({
           </div>
         ) : null}
       </form>
-
-      {streamError ? (
-        <div
-          role="alert"
-          className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
+      {fallbackGuidance ? (
+        <ReactAlert
+          variant={fallbackGuidance.variant}
+          borderedLeft={true}
+          rounded={true}
+          dismissible={true}
+          onAlertDismiss={() => setDismissedFallbackBanner(true)}
         >
-          {streamError}
-        </div>
+          <div className="space-y-1 text-xs">
+            <p className="font-semibold">{fallbackGuidance.title}</p>
+            <p className="leading-relaxed opacity-90">
+              {fallbackGuidance.description}
+            </p>
+          </div>
+        </ReactAlert>
       ) : null}
 
+      {streamError ? (
+        <ReactAlert
+          variant="danger"
+          borderedLeft={true}
+          rounded={true}
+          dismissible={true}
+          onAlertDismiss={() => setStreamError(null)}
+        >
+          <p className="text-sm font-medium">{streamError}</p>
+        </ReactAlert>
+      ) : null}
       {submissionOutcome ? (
         <div
           role="status"

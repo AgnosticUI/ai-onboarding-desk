@@ -56,7 +56,7 @@ interface StructuredSurfacePayload {
 }
 
 const GOOGLE_MODEL_ID = 'gemini-3.8-flash' as const;
-const GROQ_MODEL_ID = 'llama-3.3-70b-versatile' as const;
+const GROQ_MODEL_ID = 'openai/gpt-oss-120b' as const;
 const BUILTIN_MODEL_ID = 'deterministic-compiler-v1' as const;
 const UAX31_ID_REGEX = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
