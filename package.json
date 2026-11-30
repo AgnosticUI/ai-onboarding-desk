@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "postinstall": "prisma generate",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
@@ -20,7 +21,8 @@
     "test:ui:ci": "start-server-and-test start http://localhost:3000 \"pnpm test:ui && pnpm test:ui:detail\"",
     "verify": "pnpm typegen && pnpm lint && pnpm test && pnpm build && pnpm test:ui:ci",
     "typecheck": "tsc --noEmit",
-    "typegen": "next typegen && pnpm typecheck"
+    "typegen": "next typegen && pnpm typecheck",
+    "db:seed": "prisma db seed"
   },
   "dependencies": {
     "@a2ui/lit": "^0.15.0",
@@ -29,10 +31,13 @@
     "@agnosticui/a2ui-react": "^2.0.0-alpha.6",
     "@ai-sdk/google": "^4.0.128",
     "@lit/react": "^1.0.8",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "agnosticui-core": "^2.0.0-alpha.33",
     "ai": "^7.0.183",
     "lit": "^3.3.3",
     "next": "16.4.6",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
@@ -41,10 +46,13 @@
     "@rlevin/uirig": "^0.4.3",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "^18.0.10",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "prisma": "7.10.1",
     "start-server-and-test": "^3.0.13",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
