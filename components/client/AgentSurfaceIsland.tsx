@@ -601,7 +601,10 @@ export function AgentSurfaceIsland({
     setSelectedPersona(nextPersona);
     setCustomPrompt("");
     setCompletedSteps(new Set());
-    void streamPersonaSurface(nextPersona, "");
+    setStepValidationIssues([]);
+    setSubmissionOutcome(null);
+    setIsWizardSubmitted(false);
+    lastSubmittedRef.current = null;
   }
 
   function handleSelectPreset(preset: ScenarioPreset) {
@@ -632,10 +635,12 @@ export function AgentSurfaceIsland({
 
   function handleNextStep() {
     if (isWizardSubmitted) return;
+
     if (activeStep === 1) {
-      setStepValidationIssues([]);
-      setCompletedSteps((prev) => new Set(prev).add(1));
-      setActiveStep(2);
+      if (activePreset && customPrompt.trim() !== activePreset.prompt) {
+        setActivePreset(null);
+      }
+      void streamPersonaSurface(selectedPersona, customPrompt, 2);
       return;
     }
 
