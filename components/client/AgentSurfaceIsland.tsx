@@ -354,9 +354,11 @@ export function AgentSurfaceIsland({
     ensureAgnosticUICatalog();
   }, []);
 
+  const lastRenderedStepRef = useRef<WizardStepNumber | null>(null);
+
   useEffect(() => {
-    if (wireFrames.length === 0) return;
     if (activeStep === 1) {
+      lastRenderedStepRef.current = 1;
       resetSurface();
       processMessages([...wireFrames]);
       return;
@@ -368,9 +370,25 @@ export function AgentSurfaceIsland({
       activeStep as ValidatedWizardStep,
       liveSnapshotRef.current,
     );
+
+    if (isStreaming && lastRenderedStepRef.current === activeStep) {
+      if (projected.length > 0) {
+        processMessages(projected);
+      }
+      return;
+    }
+
+    lastRenderedStepRef.current = activeStep;
     resetSurface();
     processMessages(projected);
-  }, [activeStep, wireFrames, selectedPersona, processMessages, resetSurface]);
+  }, [
+    activeStep,
+    wireFrames,
+    selectedPersona,
+    isStreaming,
+    processMessages,
+    resetSurface,
+  ]);
 
   useEffect(() => {
     function readByokFromStorage() {
@@ -468,7 +486,14 @@ export function AgentSurfaceIsland({
     setSubmissionOutcome(null);
     setIsWizardSubmitted(false);
     lastSubmittedRef.current = null;
+    setWireFrames([]);
     resetSurface();
+
+    if (targetStepAfterStream) {
+      lastRenderedStepRef.current = targetStepAfterStream;
+      setCompletedSteps(new Set());
+      setActiveStep(targetStepAfterStream);
+    }
 
     let byokKey = "";
     let byokProvider: ByokProviderId = "google";
@@ -543,11 +568,10 @@ export function AgentSurfaceIsland({
 
         if (parsed.messages.length !== 0) {
           const progressiveFrames = expandForProgressiveRender(parsed.messages);
-          const stepDelayMs = throttle50 ? 320 : 85;
+          const stepDelayMs = throttle50 ? 320 : 110;
           for (const frame of progressiveFrames) {
             await pauseMs(stepDelayMs);
             accumulated.push(frame);
-            processMessages([frame]);
             setWireFrames([...accumulated]);
           }
         }
@@ -562,11 +586,6 @@ export function AgentSurfaceIsland({
       const initialModel = extractInitialDataModel(accumulated);
       liveSnapshotRef.current = initialModel;
       setLiveSnapshot(initialModel);
-
-      if (targetStepAfterStream) {
-        setCompletedSteps(new Set());
-        setActiveStep(targetStepAfterStream);
-      }
     } catch (error) {
       setStreamError(
         error instanceof Error
@@ -1042,6 +1061,27 @@ export function AgentSurfaceIsland({
                       ) : null}
                       {isOpen && (step === 2 || step === 3) ? (
                         <div className="space-y-4">
+                          {isStreaming ? (
+                            <div
+                              role="status"
+                              aria-live="polite"
+                              className="flex items-center justify-between gap-2 rounded-md border border-(--ag-primary-border) bg-(--ag-primary-background) px-3 py-2 text-xs text-(--ag-primary-text)"
+                            >
+                              <span className="inline-flex items-center gap-2 font-medium">
+                                <span
+                                  aria-hidden="true"
+                                  className="h-2 w-2 rounded-full bg-(--ag-primary) animate-pulse"
+                                />
+                                {streamSource.startsWith("byok")
+                                  ? "Streaming live Gemini A2UI chunks..."
+                                  : "Streaming A2UI surface chunks..."}
+                              </span>
+                              <span className="font-mono text-[11px] tabular-nums">
+                                {wireFrames.length} frames
+                              </span>
+                            </div>
+                          ) : null}
+
                           {stepValidationIssues.length > 0 ? (
                             <ReactAlert
                               variant="danger"
@@ -1065,7 +1105,14 @@ export function AgentSurfaceIsland({
                               </div>
                             </ReactAlert>
                           ) : null}
-                          <div className="rounded-lg">
+
+                          <div
+                            className={`rounded-lg ${
+                              isStreaming
+                                ? "surface-stream-enter surface-stream-stagger"
+                                : ""
+                            }`}
+                          >
                             <AgA2uiSurface ref={surfaceRef} surface={surface} />
                           </div>
 
@@ -1074,6 +1121,7 @@ export function AgentSurfaceIsland({
                               size="sm"
                               variant="secondary"
                               shape="rounded"
+                              disabled={isStreaming}
                               onClick={() =>
                                 handleStepSelect((step - 1) as WizardStepNumber)
                               }
@@ -1084,6 +1132,7 @@ export function AgentSurfaceIsland({
                               size="sm"
                               variant="primary"
                               shape="rounded"
+                              disabled={isStreaming}
                               onClick={handleNextStep}
                             >
                               {step === 2
@@ -1093,7 +1142,6 @@ export function AgentSurfaceIsland({
                           </div>
                         </div>
                       ) : null}
-
                       {isOpen && step === 4 ? (
                         <div className="space-y-4">
                           <div className="rounded-md border border-(--ag-border-subtle) bg-(--ag-background-secondary) p-3.5 space-y-2">
