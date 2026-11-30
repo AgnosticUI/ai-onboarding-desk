@@ -6,19 +6,156 @@ vi.mock('next/cache', () => ({
   revalidatePath: (...args: unknown[]) => revalidatePathMock(...args),
 }));
 
+interface MockAuditRow {
+  id: string;
+  requestId: string;
+  timestamp: Date;
+  actor: string;
+  action: string;
+  note: string;
+}
+
+interface MockRequestRow {
+  id: string;
+  personaId: string;
+  applicantName: string;
+  applicantEmail: string;
+  status: string;
+  createdAt: Date;
+  updatedAt: Date;
+  payload: Record<string, unknown>;
+  auditTrail: MockAuditRow[];
+}
+
+const mockRows = new Map<string, MockRequestRow>();
+
+function resetMockDb() {
+  mockRows.clear();
+  mockRows.set('req_ctr_1002', {
+    id: 'req_ctr_1002',
+    personaId: 'contractor',
+    applicantName: 'Grace Hopper (Compiler Systems LLC)',
+    applicantEmail: 'grace@compiler.dev',
+    status: 'pending',
+    createdAt: new Date('2026-11-27T09:10:00.000Z'),
+    updatedAt: new Date('2026-11-27T09:10:00.000Z'),
+    payload: {
+      contractorName: 'Grace Hopper',
+      contactEmail: 'grace@compiler.dev',
+      entityName: 'Compiler Systems LLC',
+      taxId: '12-3456789',
+      weeklyHours: 30,
+      accessScope: 'staging-readonly',
+      ndaAccepted: true,
+    },
+    auditTrail: [
+      {
+        id: 'aud_1002_1',
+        requestId: 'req_ctr_1002',
+        timestamp: new Date('2026-11-27T09:10:00.000Z'),
+        actor: 'grace@compiler.dev',
+        action: 'submitted',
+        note: 'Submitted W-9 EIN & 30h/wk cap.',
+      },
+    ],
+  });
+}
+
+vi.mock('@/lib/prisma', () => ({
+  prisma: {
+    onboardingRequest: {
+      findMany: vi.fn(async () => Array.from(mockRows.values())),
+      findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
+        mockRows.get(where.id) ?? null
+      ),
+      create: vi.fn(
+        async ({
+          data,
+        }: {
+          data: {
+            id: string;
+            personaId: string;
+            applicantName: string;
+            applicantEmail: string;
+            status: string;
+            createdAt: Date;
+            updatedAt: Date;
+            payload: Record<string, unknown>;
+            auditTrail: {
+              create: {
+                timestamp: Date;
+                actor: string;
+                action: string;
+                note: string;
+              };
+            };
+          };
+        }) => {
+          const row: MockRequestRow = {
+            id: data.id,
+            personaId: data.personaId,
+            applicantName: data.applicantName,
+            applicantEmail: data.applicantEmail,
+            status: data.status,
+            createdAt: data.createdAt,
+            updatedAt: data.updatedAt,
+            payload: data.payload,
+            auditTrail: [
+              {
+                id: `aud_${Date.now()}`,
+                requestId: data.id,
+                ...data.auditTrail.create,
+              },
+            ],
+          };
+          mockRows.set(row.id, row);
+          return row;
+        }
+      ),
+      update: vi.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id: string };
+          data: {
+            status: string;
+            updatedAt: Date;
+            auditTrail: {
+              create: {
+                timestamp: Date;
+                actor: string;
+                action: string;
+                note: string;
+              };
+            };
+          };
+        }) => {
+          const existing = mockRows.get(where.id);
+          if (!existing) return null;
+          existing.status = data.status;
+          existing.updatedAt = data.updatedAt;
+          existing.auditTrail.push({
+            id: `aud_${Date.now()}`,
+            requestId: where.id,
+            ...data.auditTrail.create,
+          });
+          return existing;
+        }
+      ),
+    },
+  },
+}));
+
 import {
   reviewOnboardingAction,
   submitOnboardingAction,
 } from '@/app/actions/onboarding';
-import {
-  getOnboardingRequestById,
-  listOnboardingRequests,
-  resetOnboardingStoreForTests,
-} from '@/lib/store';
+import { getOnboardingRequestById, listOnboardingRequests } from '@/lib/store';
 
 describe('app/actions/onboarding Server Actions', () => {
   beforeEach(() => {
-    resetOnboardingStoreForTests();
+    resetMockDb();
     revalidatePathMock.mockReset();
   });
 
@@ -36,7 +173,7 @@ describe('app/actions/onboarding Server Actions', () => {
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
-  it('persists valid submissions to the store, blocks identical duplicate submissions, and revalidates "/"', async () => {
+  it('persists valid submissions via Prisma, blocks identical duplicate submissions, and revalidates "/"', async () => {
     const ftePayload = {
       fullName: 'Katherine Johnson',
       workEmail: 'katherine@acme.io',
@@ -67,7 +204,9 @@ describe('app/actions/onboarding Server Actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledTimes(1);
 
     const allRecords = await listOnboardingRequests();
-    const matching = allRecords.filter((r) => r.applicantEmail === 'katherine@acme.io');
+    const matching = allRecords.filter(
+      (r) => r.applicantEmail === 'katherine@acme.io'
+    );
     expect(matching).toHaveLength(1);
   });
 

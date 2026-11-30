@@ -48,6 +48,7 @@ jobs:
         with:
           name: next-production-build
           path: .next
+          include-hidden-files: true
           retention-days: 1
 
   tier2-browser-e2e-and-uirig:
@@ -55,6 +56,23 @@ jobs:
     runs-on: ubuntu-latest
     needs: tier1-static-and-unit
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ai_onboarding_desk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d ai_onboarding_desk"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ai_onboarding_desk?schema=public
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/ai_onboarding_desk?schema=public
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -70,6 +88,11 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Apply Prisma migrations and seed Postgres 18
+        run: |
+          npx prisma migrate deploy
+          npx prisma db seed
 
       - name: Download production .next build artifact
         uses: actions/download-artifact@v4

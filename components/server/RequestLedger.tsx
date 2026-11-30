@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { listOnboardingRequests } from "@/lib/store";
 import { PERSONA_METADATA, type RequestStatus } from "@/lib/validation";
 
@@ -20,6 +21,7 @@ function statusBadgeStyle(status: RequestStatus): string {
 }
 
 export async function RequestLedger() {
+  await connection();
   const requests = await listOnboardingRequests();
 
   const pendingCount = requests.filter((r) => r.status === "pending").length;

@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model OnboardingRequest {
+  id             String          @id
+  personaId      String
+  applicantName  String
+  applicantEmail String
+  status         String          @default("PENDING_REVIEW")
+  payload        Json
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  auditTrail     AuditLogEntry[]
+
+  @@index([createdAt(sort: Desc)])
+}
+
+model AuditLogEntry {
+  id        String            @id @default(cuid())
+  requestId String
+  timestamp DateTime          @default(now())
+  actor     String
+  action    String
+  note      String
+  request   OnboardingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, timestamp])
+}

@@ -53,3 +53,10 @@ next-env.d.ts
 .uirig/
 test-results/
 playwright-report/
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+
+# generated prisma client
+/generated/prisma

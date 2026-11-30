@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { RequestReviewMount } from "@/components/client/RequestReviewMount";
 import { getOnboardingRequestById } from "@/lib/store";
@@ -44,11 +45,14 @@ function RequestDetailFallback() {
     </div>
   );
 }
+
+
 async function RequestDetailContent({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const { id } = await params;
   const record = await getOnboardingRequestById(id);
 
