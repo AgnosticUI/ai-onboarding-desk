@@ -28,7 +28,8 @@ An enterprise **Day-1 Generative Onboarding Desk** demonstrating how to stream, 
   - Server-rendered **Live Audit Ledger** (`RequestLedger.tsx`) streamed via `<Suspense>` with instant `revalidatePath('/')` updates.
   - Dedicated detail route (`/requests/[id]`) with an immutable compliance audit trail and secondary approval/rejection Server Action (`reviewOnboardingAction`).
 - **SSR-Safe Light/Dark Mode & Multi-Skin Theme System**:
-  - Supports `light` / `dark` modes and 4 built-in AgnosticUI skins (`default`, `ocean`, `emerald`, `sunset`) persisted via HTTP cookies (`ag_theme`, `ag_skin`) so SSR HTML matches client hydration with zero flash.
+  - Supports `light` / `dark` modes and **29 built-in AgnosticUI skins** persisted via HTTP cookies (`ag_theme`, `ag_skin`) so SSR HTML matches client hydration with zero flash.
+
 
 ---
 
@@ -85,6 +86,38 @@ sequenceDiagram
     Action->>DB: createOnboardingRequest() + audit trail entry
     Action->>Action: revalidatePath("/")
     Action-->>Island: { ok: true, requestId }
+```
+
+### 3. Vercel AI SDK `streamText()`, A2UI v1.0 Schema Governance & `@agnosticui/a2ui-react`
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Route as app/api/agent/route.ts
+    participant Google as @ai-sdk/google (Gemini)
+    participant AISDK as Vercel AI SDK streamText()
+    participant Catalog as lib/catalog.ts + catalog.json
+    participant Island as AgentSurfaceIsland.tsx
+    participant A2UI as @agnosticui/a2ui-react
+
+    Route->>Google: createGoogleGenerativeAI({ apiKey })
+    Route->>AISDK: streamText({ model, output: Output.object({ schema }) })
+    loop Incremental Structured Output
+        Google-->>AISDK: Partial model tokens
+        AISDK-->>Route: Validated partial/final A2UI surface object
+    end
+    Route->>Catalog: Validate component IDs, enum allow-lists & @path bindings
+    alt Valid A2UI v1.0 Surface
+        Catalog-->>Route: Governed messages[] (source: "byok-google")
+    else Schema Guard / Key / Rate-Limit Fallback
+        Catalog-->>Route: Deterministic compiler surface (source: "byok-fallback")
+    end
+    Route-->>Island: SSE JSONL: createSurface -> updateComponents -> updateDataModel
+    Island->>A2UI: ensureAgnosticUICatalog() + useA2uiSurface()
+    loop Chunk-by-Chunk Progressive Hydration
+        Island->>A2UI: processMessages(projectedChunk)
+        A2UI-->>Island: <AgA2uiSurface> paints AgCard, AgInput, AgCombobox, AgSlider, AgCheckbox
+    end
 ```
 
 ---
