@@ -117,8 +117,11 @@ test.describe('AI Onboarding Desk · 4-Step Guided Wizard & Wire Inspector E2E',
       page.locator('dd').filter({ hasText: 'Ada Lovelace' }).first()
     ).toBeVisible();
 
-    // Obligatory policy acknowledgment checkbox gates the Step 4 submit button
-    const submitAgButton = page.locator('a2ui-surface ag-button').first();
+    // Obligatory policy acknowledgment checkbox gates the bottom-right Step 4 submit button
+    const submitAgButton = page
+      .locator('ag-button')
+      .filter({ hasText: 'Submit FTE Onboarding' })
+      .first();
     const nativeSubmitButton = submitAgButton.locator('button').first();
     await expect(nativeSubmitButton).toBeDisabled();
 

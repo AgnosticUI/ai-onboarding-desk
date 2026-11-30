@@ -114,28 +114,33 @@ export function buildStepProjectedMessages(
       continue;
     }
 
-    const projectedComponents: RawComponentDef[] = [];
+        const projectedComponents: RawComponentDef[] = [];
 
     for (const comp of originalComponents) {
       if (comp.id === 'root' || comp.component === 'AgFieldset') {
         const filteredChildren = Array.isArray(comp.children)
           ? comp.children.filter(
               (childId) =>
-                childId === 'root' ||
-                childId.endsWith('_header') ||
-                childId.endsWith('_prompt_note') ||
-                childId.endsWith('_prompt_alert') ||
-                childId.endsWith('_policy_alert') ||
-                childId.endsWith('_governance_alert') ||
-                childId.endsWith('_form_stack') ||
-                childId.endsWith('_form_fieldset') ||
-                allowedStepIds.has(childId)
+                !childId.endsWith('_submit_btn') &&
+                (childId === 'root' ||
+                  childId.endsWith('_header') ||
+                  childId.endsWith('_prompt_note') ||
+                  childId.endsWith('_prompt_alert') ||
+                  childId.endsWith('_policy_alert') ||
+                  childId.endsWith('_governance_alert') ||
+                  childId.endsWith('_form_stack') ||
+                  childId.endsWith('_form_fieldset') ||
+                  allowedStepIds.has(childId))
             )
           : undefined;
 
         projectedComponents.push(
           filteredChildren ? { ...comp, children: filteredChildren } : comp
         );
+        continue;
+      }
+
+      if (comp.component === 'AgButton' || comp.id.endsWith('_submit_btn')) {
         continue;
       }
 
@@ -150,24 +155,7 @@ export function buildStepProjectedMessages(
         comp.id.endsWith('_governance_alert_text');
 
       if (isAlwaysVisibleChrome || allowedStepIds.has(comp.id)) {
-        const policyPath =
-          step === 4 ? STEP4_POLICY_PATH_BY_PERSONA[personaId] : null;
-        if (
-          step === 4 &&
-          comp.component === 'AgButton' &&
-          policyPath &&
-          comp.disabled === undefined
-        ) {
-          projectedComponents.push({
-            ...comp,
-            disabled: {
-              '@call': 'not',
-              args: { value: { '@path': policyPath } },
-            },
-          });
-        } else {
-          projectedComponents.push(comp);
-        }
+        projectedComponents.push(comp);
       }
     }
 

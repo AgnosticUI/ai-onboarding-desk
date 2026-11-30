@@ -40,7 +40,10 @@ import {
   type ValidatedWizardStep,
   type WizardStepNumber,
 } from "@/lib/validation";
-import { buildStepProjectedMessages } from "@/lib/wizard-steps";
+import {
+  STEP4_POLICY_PATH_BY_PERSONA,
+  buildStepProjectedMessages,
+} from "@/lib/wizard-steps";
 
 export interface SurfaceSubmissionOutcome {
   ok: boolean;
@@ -104,6 +107,14 @@ const WIZARD_STEPS: ReadonlyArray<{
       "Review live data model entries, accept attestations, and commit.",
   },
 ];
+
+const STEP4_SUBMIT_LABELS: Readonly<Record<OnboardingPersonaId, string>> = {
+  fte: "Submit FTE Onboarding",
+  contractor: "Submit Contractor Onboarding",
+  vendor: "Issue Sandbox Credentials",
+  "ops-policy": "Publish Policy Guardrail",
+};
+
 function extractSubjectDisplayName(
   personaId: OnboardingPersonaId,
   dataModel: Record<string, unknown>,
@@ -276,74 +287,69 @@ export function AgentSurfaceIsland({
     surfaceId,
     validateOnAction: true,
     onAction: async () => {
-      if (isSubmittingRef.current) return;
-      if (activeStepRef.current !== 4) return;
-
-      const valid = validate(true);
-      if (!valid) {
-        setSubmissionOutcome({
-          ok: false,
-          message:
-            "Please complete all highlighted required fields before submitting.",
-        });
-        return;
-      }
-
-      const rawModel = getDataModel();
-      const surfaceData =
-        typeof rawModel === "object" && rawModel !== null
-          ? (rawModel as Record<string, unknown>)
-          : {};
-      const dataModel = {
-        ...liveSnapshotRef.current,
-        ...surfaceData,
-      };
-      liveSnapshotRef.current = dataModel;
-      setLiveSnapshot(dataModel);
-
-      const step4Check = validateWizardStep(4, selectedPersona, dataModel);
-      if (!step4Check.ok) {
-        setStepValidationIssues(step4Check.issues);
-        return;
-      }
-      setStepValidationIssues([]);
-
-      const signature = `${selectedPersona}:${JSON.stringify(dataModel)}`;
-      if (lastSubmittedRef.current?.signature === signature) {
-        setSubmissionOutcome({
-          ok: false,
-          requestId: lastSubmittedRef.current.requestId,
-          message:
-            "This exact form was already submitted. Modify a field or switch personas to submit another request.",
-        });
-        return;
-      }
-
-      if (onSubmitSurface) {
-        isSubmittingRef.current = true;
-        try {
-          const outcome = await onSubmitSurface(selectedPersona, dataModel);
-          if (outcome.ok) {
-            lastSubmittedRef.current = {
-              signature,
-              requestId: outcome.requestId,
-            };
-            setIsWizardSubmitted(true);
-          }
-          setSubmissionOutcome(outcome);
-        } finally {
-          isSubmittingRef.current = false;
-        }
-      } else {
-        lastSubmittedRef.current = { signature };
-        setIsWizardSubmitted(true);
-        setSubmissionOutcome({
-          ok: true,
-          message: `FACE validation passed for ${PERSONA_METADATA[selectedPersona].label}. Ready for Server Action persistence.`,
-        });
-      }
+      await handleSubmitStep4();
     },
   });
+
+  async function handleSubmitStep4() {
+    if (isSubmittingRef.current) return;
+    if (activeStepRef.current !== 4) return;
+
+    const valid = validate(true);
+    if (!valid) {
+      setSubmissionOutcome({
+        ok: false,
+        message:
+          "Please complete all highlighted required fields before submitting.",
+      });
+      return;
+    }
+
+    const dataModel = syncDataModelFromSurface();
+
+    const step4Check = validateWizardStep(4, selectedPersona, dataModel);
+    if (!step4Check.ok) {
+      setStepValidationIssues(step4Check.issues);
+      return;
+    }
+    setStepValidationIssues([]);
+
+    const signature = `${selectedPersona}:${JSON.stringify(dataModel)}`;
+    if (lastSubmittedRef.current?.signature === signature) {
+      setSubmissionOutcome({
+        ok: false,
+        requestId: lastSubmittedRef.current.requestId,
+        message:
+          "This exact form was already submitted. Modify a field or switch personas to submit another request.",
+      });
+      return;
+    }
+
+    if (onSubmitSurface) {
+      isSubmittingRef.current = true;
+      try {
+        const outcome = await onSubmitSurface(selectedPersona, dataModel);
+        if (outcome.ok) {
+          lastSubmittedRef.current = {
+            signature,
+            requestId: outcome.requestId,
+          };
+          setIsWizardSubmitted(true);
+        }
+        setSubmissionOutcome(outcome);
+      } finally {
+        isSubmittingRef.current = false;
+      }
+    } else {
+      lastSubmittedRef.current = { signature };
+      setIsWizardSubmitted(true);
+      setSubmissionOutcome({
+        ok: true,
+        message: `FACE validation passed for ${PERSONA_METADATA[selectedPersona].label}. Ready for Server Action persistence.`,
+      });
+    }
+  }
+
   useEffect(() => {
     ensureAgnosticUICatalog();
   }, []);
@@ -670,6 +676,12 @@ export function AgentSurfaceIsland({
     selectedPersona,
     liveSnapshot,
   );
+
+  const step4PolicyPath = STEP4_POLICY_PATH_BY_PERSONA[selectedPersona];
+  const step4PolicyKey = step4PolicyPath ? step4PolicyPath.slice(1) : null;
+  const isStep4PolicyAccepted = step4PolicyKey
+    ? Boolean(liveSnapshot[step4PolicyKey])
+    : true;
 
   return (
     <div className="space-y-4">
@@ -1053,7 +1065,6 @@ export function AgentSurfaceIsland({
                               </div>
                             </ReactAlert>
                           ) : null}
-
                           <div className="rounded-lg">
                             <AgA2uiSurface ref={surfaceRef} surface={surface} />
                           </div>
@@ -1161,12 +1172,21 @@ export function AgentSurfaceIsland({
                               ) : null}
                             </div>
                           ) : null}
-
-                          <div className="rounded-lg">
+                          <div
+                            className="rounded-lg"
+                            onChange={() => {
+                              syncDataModelFromSurface();
+                            }}
+                            onClick={() => {
+                              window.setTimeout(() => {
+                                syncDataModelFromSurface();
+                              }, 0);
+                            }}
+                          >
                             <AgA2uiSurface ref={surfaceRef} surface={surface} />
                           </div>
 
-                          <div className="flex items-center justify-start pt-2">
+                          <div className="flex items-center justify-between gap-2 pt-2">
                             <ReactButton
                               size="sm"
                               variant="secondary"
@@ -1174,6 +1194,18 @@ export function AgentSurfaceIsland({
                               onClick={() => handleStepSelect(3)}
                             >
                               ← Back to Provisioning
+                            </ReactButton>
+
+                            <ReactButton
+                              size="sm"
+                              variant="primary"
+                              shape="rounded"
+                              disabled={!isStep4PolicyAccepted}
+                              onClick={() => {
+                                void handleSubmitStep4();
+                              }}
+                            >
+                              {STEP4_SUBMIT_LABELS[selectedPersona]}
                             </ReactButton>
                           </div>
                         </div>

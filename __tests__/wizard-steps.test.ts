@@ -5,10 +5,13 @@ import {
   type UpdateDataModelMessage,
 } from '@/lib/compiler';
 import { PERSONA_LIST } from '@/lib/validation';
-import { buildStepProjectedMessages } from '@/lib/wizard-steps';
+import {
+  STEP4_POLICY_PATH_BY_PERSONA,
+  buildStepProjectedMessages,
+} from '@/lib/wizard-steps';
 
 describe('lib/wizard-steps', () => {
-  it('projects only step-specific controls across steps 2, 3, and 4 for every persona', () => {
+  it('projects only step-specific form fields across steps 2, 3, and 4 while omitting embedded submit buttons', () => {
     for (const persona of PERSONA_LIST) {
       const baseMessages = compilePersonaSurface(persona.id);
 
@@ -43,7 +46,7 @@ describe('lib/wizard-steps', () => {
       const submitId = `${persona.id === 'ops-policy' ? 'ops' : persona.id}_submit_btn`;
       expect(step2Ids.has(submitId)).toBe(false);
       expect(step3Ids.has(submitId)).toBe(false);
-      expect(step4Ids.has(submitId)).toBe(true);
+      expect(step4Ids.has(submitId)).toBe(false);
     }
   });
 
@@ -65,36 +68,12 @@ describe('lib/wizard-steps', () => {
     });
   });
 
-  it('binds disabled via @call "not" on Step 4 submit buttons for personas with obligatory policy checkboxes', () => {
-    const expectations: Array<{
-      personaId: 'fte' | 'contractor' | 'vendor' | 'ops-policy';
-      expectedPath: string | null;
-    }> = [
-      { personaId: 'fte', expectedPath: '/securityAccepted' },
-      { personaId: 'contractor', expectedPath: '/ndaAccepted' },
-      { personaId: 'vendor', expectedPath: '/soc2Attested' },
-      { personaId: 'ops-policy', expectedPath: null },
-    ];
-
-    for (const { personaId, expectedPath } of expectations) {
-      const baseMessages = compilePersonaSurface(personaId);
-      const step4 = buildStepProjectedMessages(baseMessages, personaId, 4);
-      const updateMsg = step4.find(
-        (m): m is UpdateComponentsMessage => 'updateComponents' in m
-      );
-      const submitBtn = updateMsg?.updateComponents.components.find(
-        (c) => c.component === 'AgButton'
-      );
-
-      expect(submitBtn).toBeDefined();
-      if (expectedPath) {
-        expect(submitBtn?.disabled).toEqual({
-          '@call': 'not',
-          args: { value: { '@path': expectedPath } },
-        });
-      } else {
-        expect(submitBtn?.disabled).toBeUndefined();
-      }
-    }
+  it('maps obligatory Step 4 policy acknowledgment paths per persona', () => {
+    expect(STEP4_POLICY_PATH_BY_PERSONA).toEqual({
+      fte: '/securityAccepted',
+      contractor: '/ndaAccepted',
+      vendor: '/soc2Attested',
+      'ops-policy': null,
+    });
   });
 });
