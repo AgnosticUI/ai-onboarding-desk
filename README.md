@@ -131,46 +131,76 @@ sequenceDiagram
 
 ---
 
-## Quickstart (Local Docker Postgres 18 + Prisma 7)
+## Backend Lifecycle Across Environments
+
+### 1. Local Development (Docker Postgres 18 + Local `.env`)
+
+- **Database Runtime**: `docker compose up -d` runs `postgres:18-alpine` locally on `localhost:5432` (`ai_onboarding_desk`), matching Neon's Postgres 18 engine version.
+- **Connection Config**: `.env` (copied from `.env.example`, gitignored) points both `DATABASE_URL` and `DIRECT_URL` to `postgresql://postgres:postgres@localhost:5432/ai_onboarding_desk?schema=public`.
+- **Prisma 7 Singleton (`lib/prisma.ts`)**: Uses `@prisma/adapter-pg` with a lazy `Proxy` singleton so Next.js hot-reloads reuse one connection pool and `next build` succeeds even when `DATABASE_URL` is unset.
 
 ```bash
-# 1. Copy environment variables for local Docker Postgres
+# All steps run in a single terminal tab (`-d --wait` starts Postgres in the background and waits until healthy)
+
+# 1. Initialize local environment variables (points to Docker Postgres 18)
 cp .env.example .env
 
-# 2. Start PostgreSQL 18 in Docker
-docker compose up -d
+# 2. Start PostgreSQL 18 container in detached mode and wait for pg_isready
+docker compose up -d --wait
 
-# 3. Install dependencies (runs `prisma generate` via postinstall)
+# 3. Install dependencies (`postinstall` runs `prisma generate`)
 pnpm install
 
-# 4. Apply Prisma migrations and seed baseline records
+# 4. Create tables and seed baseline records (`Ada Lovelace`, `Grace Hopper`, `Acme Telemetry Inc.`)
 npx prisma migrate dev
 npx prisma db seed
 
-# 5. Start the local development server
+# 5. Start Next.js dev server
 pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### Verification & Audit Suite
+_(When you're finish working, use: `docker compose down` to stop the background container while preserving your ai_onboarding_desk_pgdata volume.)_
+
+---
+
+### 2. CI/CD & E2E Tests (`.github/workflows/ci.yml`)
+
+GitHub Actions runs a two-tier pipeline on every push and pull request to `main`:
+
+1. **Tier 1 (`tier1-static-and-unit` — No Database Needed)**:
+   - Runs `pnpm install --frozen-lockfile` (`prisma.config.ts` falls back to a dummy URL during `prisma generate`), `pnpm typegen`, `pnpm lint`, `pnpm test` (Vitest mocks `@/lib/prisma`), and `pnpm build`.
+   - Uploads `.next` (`include-hidden-files: true`) as an artifact for Tier 2.
+2. **Tier 2 (`tier2-browser-e2e-and-uirig` — Ephemeral Postgres 18 Container)**:
+   - Spins up a clean `postgres:18-alpine` service container with `pg_isready` healthchecks and sets `DATABASE_URL` / `DIRECT_URL` to `localhost:5432`.
+   - Runs `npx prisma migrate deploy && npx prisma db seed` to hydrate the ephemeral database before downloading `.next` and executing `pnpm test:e2e` (Playwright) and `@rlevin/uirig` multi-theme audits.
 
 ```bash
-# Run unit & integration tests (Vitest)
+# Local equivalents of Tier 1 & Tier 2 checks
 pnpm test
-
-# Generate Next.js route types, lint, and build production bundle
 pnpm typegen && pnpm lint && pnpm build
-
-# Run Playwright end-to-end tests
 pnpm test:e2e
-
-# Run @rlevin/uirig multi-theme contrast, dark-mode, and DOM audits
 pnpm test:ui:ci
 ```
 
-### Production Deployment (Vercel Functions + Neon / Supabase)
+---
 
-1. Provision a PostgreSQL 18 database on **Neon** or **Supabase**.
-2. Set `DATABASE_URL` (pooled connection string) and `DIRECT_URL` (direct unpooled connection string) in your Vercel Project Environment Variables.
-3. Run `npx prisma migrate deploy` and `npx prisma db seed` against your production `DIRECT_URL`, then deploy—Next.js Route Handlers (`/api/agent`) and Server Actions (`submitOnboardingAction`, `reviewOnboardingAction`) automatically run as Vercel Serverless Functions.
+### 3. Vercel Deployment & Neon Postgres 18
+
+- **Runtime Architecture**: Vercel builds from `main` (`pnpm install` → `prisma generate` → `next build`, with `outputFileTracingIncludes` bundling `@agnosticui/a2ui-lit/SKILL.md` into `/var/task`). Route Handlers (`/api/agent`) and Server Actions (`submitOnboardingAction`, `reviewOnboardingAction`) deploy as **Vercel Serverless Functions**, while RSCs stream records over TLS (`?sslmode=verify-full`).
+- **Neon Connection Mapping (Vercel Sensitive Environment Variables)**:
+  - **`DATABASE_URL`** ← Neon's `DATABASE_URL_POOLED` (`-pooler` hostname, used by `@prisma/adapter-pg` in serverless functions).
+  - **`DIRECT_URL`** ← Neon's `DATABASE_URL` (unpooled hostname, used by Prisma CLI migrations).
+- **CI/CD vs. Vercel Separation**: `.github/workflows/ci.yml` gates PR merges into `main` using an ephemeral Docker Postgres 18 container—it never touches production Neon credentials. Vercel's GitHub integration auto-deploys `main` once merged.
+- **Why the One-Time Terminal Migration & Seed Was Required**: Vercel's build step runs `prisma generate && next build`—it does **not** automatically push schema migrations or seed data into a brand-new Neon database. Running `prisma migrate deploy` and `prisma db seed` once from your local terminal against Neon's connection strings created the tables (`20261130041027_init`) and populated the 3 baseline audit records before the first live traffic hit Vercel:
+
+```bash
+# One-time (and future schema-change) production migration + idempotent seed against Neon
+DIRECT_URL="<NEON_DIRECT_URL>?sslmode=verify-full" \
+DATABASE_URL="<NEON_POOLED_URL>?sslmode=verify-full" \
+npx prisma migrate deploy && \
+DIRECT_URL="<NEON_DIRECT_URL>?sslmode=verify-full" \
+DATABASE_URL="<NEON_POOLED_URL>?sslmode=verify-full" \
+npx prisma db seed
+```
