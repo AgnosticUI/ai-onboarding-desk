@@ -1,6 +1,8 @@
 # AI Onboarding Desk (`@agnosticui/a2ui-react` + Next.js 16)
 
-An enterprise **Day-1 Generative Onboarding Desk** demonstrating how to stream, render, validate, and audit **A2UI v1.0** generative user interfaces inside **Next.js 16 (App Router, Cache Components, Partial Prerendering, Server Actions)** using **`@agnosticui/a2ui-react`**, **`agnosticui-core`**, and **Prisma 7 + PostgreSQL 18**.
+**Live Demo:** [ai-onboarding-desk.vercel.app](https://ai-onboarding-desk.vercel.app/)
+
+An enterprise **Day-1 Generative Onboarding Desk** demonstrating how to stream, render, validate, and audit **A2UI v1.0** generative user interfaces inside **Next.js 16 (App Router, Cache Components, Partial Prerendering, Server Actions)** using **`@agnosticui/a2ui-react`**, **`agnosticui-core`**, and **Prisma 7 + PostgreSQL 18 (Neon Serverless Postgres in production, Docker Compose locally).**.
 
 ---
 
@@ -25,7 +27,7 @@ An enterprise **Day-1 Generative Onboarding Desk** demonstrating how to stream, 
   - Client controls implement native **ElementInternals Form-Associated Custom Elements (FACE)** constraint validation inside `<AgA2uiSurface>`.
   - Server submissions execute a Next.js 16 **Server Action** (`submitOnboardingAction`) that re-validates every field on the server before persisting to PostgreSQL 18 via Prisma ORM (`lib/store.ts` → `lib/prisma.ts`).
 - **Live PostgreSQL 18 Audit Ledger & Request Detail Workflow (`/requests/[id]`)**:
-  - Server-rendered **Live Audit Ledger** (`RequestLedger.tsx`) streamed via `<Suspense>` from PostgreSQL (`OnboardingRequest` + `AuditLogEntry`) with instant `revalidatePath('/')` updates.
+  - Server-rendered **Live Audit Ledger** (`RequestLedger.tsx`) streamed via `<Suspense>` from **Neon PostgreSQL 18** (`OnboardingRequest` + `AuditLogEntry`) via Vercel Serverless Functions with instant `revalidatePath('/')` updates.
   - Dedicated detail route (`/requests/[id]`) with an immutable compliance audit trail and secondary approval/rejection Server Action (`reviewOnboardingAction`).
 - **SSR-Safe Light/Dark Mode & Multi-Skin Theme System**:
   - Supports `light` / `dark` modes and **29 built-in AgnosticUI skins** persisted via HTTP cookies (`ag_theme`, `ag_skin`) so SSR HTML matches client hydration with zero flash.
