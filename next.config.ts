@@ -3,6 +3,12 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  outputFileTracingIncludes: {
+    "/*": [
+      "./node_modules/@agnosticui/a2ui-lit/SKILL.md",
+      "./node_modules/@agnosticui/a2ui-lit/agnosticui-catalog.json",
+    ],
+  },
   turbopack: {
     root: process.cwd(),
     rules: {
