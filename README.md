@@ -170,11 +170,12 @@ _(When you're finish working, use: `docker compose down` to stop the background 
 GitHub Actions runs a two-tier pipeline on every push and pull request to `main`:
 
 1. **Tier 1 (`tier1-static-and-unit` — No Database Needed)**:
-   - Runs `pnpm install --frozen-lockfile` (`prisma.config.ts` falls back to a dummy URL during `prisma generate`), `pnpm typegen`, `pnpm lint`, `pnpm test` (Vitest mocks `@/lib/prisma`), and `pnpm build`.
-   - Uploads `.next` (`include-hidden-files: true`) as an artifact for Tier 2.
+   - Runs `pnpm install --frozen-lockfile` (`prisma.config.ts` falls back to a dummy URL during `prisma generate`), `pnpm typegen`, `pnpm lint`, `pnpm test` (Vitest mocks `@/lib/prisma`), and `pnpm build` (which compiles the Next.js production application bundle into the `.next` directory).
+   - Uploads the compiled `.next` build directory (`include-hidden-files: true`, since dot-prefixed folders are ignored by default) as a GitHub Actions artifact so Tier 2 doesn't have to rebuild the app from scratch.
 2. **Tier 2 (`tier2-browser-e2e-and-uirig` — Ephemeral Postgres 18 Container)**:
    - Spins up a clean `postgres:18-alpine` service container with `pg_isready` healthchecks and sets `DATABASE_URL` / `DIRECT_URL` to `localhost:5432`.
-   - Runs `npx prisma migrate deploy && npx prisma db seed` to hydrate the ephemeral database before downloading `.next` and executing `pnpm test:e2e` (Playwright) and `@rlevin/uirig` multi-theme audits.
+   - Runs `npx prisma migrate deploy && npx prisma db seed` to hydrate the ephemeral database, downloads the compiled `.next` production bundle from Tier 1, starts the production server (`pnpm start`), and executes `pnpm test:e2e` (Playwright) and `@rlevin/uirig` multi-theme audits.
+
 
 ```bash
 # Local equivalents of Tier 1 & Tier 2 checks
@@ -188,7 +189,7 @@ pnpm test:ui:ci
 
 ### 3. Vercel Deployment & Neon Postgres 18
 
-- **Runtime Architecture**: Vercel builds from `main` (`pnpm install` → `prisma generate` → `next build`, with `outputFileTracingIncludes` bundling `@agnosticui/a2ui-lit/SKILL.md` into `/var/task`). Route Handlers (`/api/agent`) and Server Actions (`submitOnboardingAction`, `reviewOnboardingAction`) deploy as **Vercel Serverless Functions**, while RSCs stream records over TLS (`?sslmode=verify-full`).
+- **Runtime Architecture**: Vercel builds from `main` (`pnpm install` → `prisma generate` → `next build`, with `outputFileTracingIncludes` bundling `@agnosticui/a2ui-lit/SKILL.md` into `/var/task`). Route Handlers (`/api/agent`) and Server Actions (`submitOnboardingAction`, `reviewOnboardingAction`) deploy as **Vercel Serverless Functions**, while RSCs stream records over TLS (`?sslmode=verify-full`). You can inspect the compiled function inventory and live invocations in the [Vercel Dashboard](https://vercel.com) under **Project → Deployments → Resources / Functions** and **Project → Logs**.
 - **Neon Connection Mapping (Vercel Sensitive Environment Variables)**:
   - **`DATABASE_URL`** ← Neon's `DATABASE_URL_POOLED` (`-pooler` hostname, used by `@prisma/adapter-pg` in serverless functions).
   - **`DIRECT_URL`** ← Neon's `DATABASE_URL` (unpooled hostname, used by Prisma CLI migrations).
@@ -197,10 +198,18 @@ pnpm test:ui:ci
 
 ```bash
 # One-time (and future schema-change) production migration + idempotent seed against Neon
-DIRECT_URL="<NEON_DIRECT_URL>?sslmode=verify-full" \
-DATABASE_URL="<NEON_POOLED_URL>?sslmode=verify-full" \
-npx prisma migrate deploy && \
-DIRECT_URL="<NEON_DIRECT_URL>?sslmode=verify-full" \
-DATABASE_URL="<NEON_POOLED_URL>?sslmode=verify-full" \
-npx prisma db seed
+# Runs inside a subshell `( ... )` so env vars are set once and cleared automatically on exit
+(
+  export DIRECT_URL="<NEON_DIRECT_URL>?sslmode=verify-full"
+  export DATABASE_URL="<NEON_POOLED_URL>?sslmode=verify-full"
+  npx prisma migrate deploy && npx prisma db seed
+)
 ```
+
+#### Inspecting Deployed Vercel Functions (Zero Credentials)
+
+- **Function Metrics & Usage**: Open and login to the [Vercel Dashboard](https://vercel.com/login) dashboard → **Project → Observability → Vercel Functions** to view per-route invocation counts, p75 execution duration, and error rates (`/`, `/requests/[id]`, `/api/agent`).
+- **View Deployed Functions for a Specific Build**:
+  1. Open your project in the [Vercel Dashboard](https://vercel.com/login) and go to **Deployments**.
+  2. Click a specific deployment, then either expand **Deployment Summary** to inspect generated **Resources** (Serverless and Edge Functions) or click the **Resources** tab directly to list every function compiled for that build.
+- **Live Execution Logs**: Open **Project → Logs** to stream real-time serverless invocations and database logs filtered by route.
