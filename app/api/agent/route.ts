@@ -66,7 +66,17 @@ const SSE_HEADERS = {
   'Content-Type': 'text/event-stream; charset=utf-8',
   'Cache-Control': 'no-cache, no-transform',
   Connection: 'keep-alive',
+  // Instruct reverse proxies and CDNs not to buffer SSE chunks in memory,
+  // ensuring each JSONL frame flushes immediately to the browser as it is emitted.
+  'X-Accel-Buffering': 'no',
 } as const;
+
+// Next.js 16 with `cacheComponents: true` runs Route Handlers on the Node.js runtime by default.
+// Function region (`iad1`, co-located with Neon Postgres 18 in us-east-1) is configured in Vercel Project Settings -> Functions.
+
+// Allow up to 60 seconds for multi-chunk BYOK Gemini structured streaming responses
+// so Vercel does not terminate long-running SSE streams at the default 10s–15s timeout.
+export const maxDuration = 60;
 
 const A2UI_SURFACE_OUTPUT_SCHEMA = jsonSchema<StructuredSurfacePayload>({
   type: 'object',
