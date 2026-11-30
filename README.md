@@ -140,28 +140,24 @@ sequenceDiagram
 - **Prisma 7 Singleton (`lib/prisma.ts`)**: Uses `@prisma/adapter-pg` with a lazy `Proxy` singleton so Next.js hot-reloads reuse one connection pool and `next build` succeeds even when `DATABASE_URL` is unset.
 
 ```bash
-# All steps run in a single terminal tab (`-d --wait` starts Postgres in the background and waits until healthy)
+# All steps run in a single terminal tab
 
 # 1. Initialize local environment variables (points to Docker Postgres 18)
 cp .env.example .env
 
-# 2. Start PostgreSQL 18 container in detached mode and wait for pg_isready
-docker compose up -d --wait
-
-# 3. Install dependencies (`postinstall` runs `prisma generate`)
+# 2. Install dependencies (`postinstall` runs `prisma generate`)
 pnpm install
 
-# 4. Create tables and seed baseline records (`Ada Lovelace`, `Grace Hopper`, `Acme Telemetry Inc.`)
-npx prisma migrate dev
-npx prisma db seed
+# 3. Start Docker Postgres 18, apply migrations, and seed baseline records
+pnpm db:setup
 
-# 5. Start Next.js dev server
+# 4. Start Next.js dev server
 pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-_(When you're finish working, use: `docker compose down` to stop the background container while preserving your ai_onboarding_desk_pgdata volume.)_
+_(When you're finish working, use: `pnpm db:down` to stop the background container while preserving your `ai_onboarding_desk_pgdata` volume.)_
 
 ---
 

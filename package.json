@@ -22,7 +22,11 @@
     "verify": "pnpm typegen && pnpm lint && pnpm test && pnpm build && pnpm test:ui:ci",
     "typecheck": "tsc --noEmit",
     "typegen": "next typegen && pnpm typecheck",
-    "db:seed": "prisma db seed"
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "prisma db seed",
+    "db:setup": "pnpm db:up && pnpm db:migrate && pnpm db:seed"
   },
   "dependencies": {
     "@a2ui/lit": "^0.15.0",
