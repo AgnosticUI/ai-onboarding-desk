@@ -39,9 +39,27 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
         el: 'span',
       }
     );
+  } else {
+    rootChildren.push('ops_governance_alert');
+    extraComponents.push(
+      {
+        id: 'ops_governance_alert',
+        component: 'AgAlert',
+        variant: 'warning',
+        borderedLeft: true,
+        rounded: true,
+        children: ['ops_governance_alert_text'],
+      },
+      {
+        id: 'ops_governance_alert_text',
+        component: 'AgText',
+        text: 'Changes apply immediately to newly generated onboarding surfaces.',
+        el: 'span',
+      }
+    );
   }
 
-  rootChildren.push('ops_governance_alert', 'ops_form_fieldset', 'ops_submit_btn');
+  rootChildren.push('ops_form_fieldset', 'ops_submit_btn');
 
   return {
     surfaceId: 'onboarding_ops_policy_surface',
@@ -76,23 +94,9 @@ export function buildOpsPolicySurfaceSpec(customPrompt?: string): PersonaSurface
       },
       ...extraComponents,
       {
-        id: 'ops_governance_alert',
-        component: 'AgAlert',
-        variant: 'warning',
-        borderedLeft: true,
-        rounded: true,
-        children: ['ops_governance_alert_text'],
-      },
-      {
-        id: 'ops_governance_alert_text',
-        component: 'AgText',
-        text: 'Policy updates take effect immediately for all newly generated onboarding surfaces.',
-        el: 'span',
-      },
-      {
         id: 'ops_form_fieldset',
         component: 'AgFieldset',
-        legend: 'Cohort SLA & Approval Controls',
+        legend: 'SLA & Approval Controls',
         children: [
           'ops_owner_email',
           'ops_target_persona',

@@ -34,13 +34,27 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         el: 'span',
       }
     );
+  } else {
+    rootChildren.push('contractor_policy_alert');
+    extraComponents.push(
+      {
+        id: 'contractor_policy_alert',
+        component: 'AgAlert',
+        variant: 'info',
+        borderedLeft: true,
+        rounded: true,
+        children: ['contractor_policy_alert_text'],
+      },
+      {
+        id: 'contractor_policy_alert_text',
+        component: 'AgText',
+        text: 'Time-boxed least-privilege credentials expire automatically at contract end.',
+        el: 'span',
+      }
+    );
   }
 
-  rootChildren.push(
-    'contractor_policy_alert',
-    'contractor_form_fieldset',
-    'contractor_submit_btn'
-  );
+  rootChildren.push('contractor_form_fieldset', 'contractor_submit_btn');
 
   return {
     surfaceId: 'onboarding_contractor_surface',
@@ -77,23 +91,9 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
       },
       ...extraComponents,
       {
-        id: 'contractor_policy_alert',
-        component: 'AgAlert',
-        variant: 'info',
-        borderedLeft: true,
-        rounded: true,
-        children: ['contractor_policy_alert_text'],
-      },
-      {
-        id: 'contractor_policy_alert_text',
-        component: 'AgText',
-        text: 'External contractors receive time-boxed least-privilege credentials expiring at contract end.',
-        el: 'span',
-      },
-      {
         id: 'contractor_form_fieldset',
         component: 'AgFieldset',
-        legend: 'Entity Verification & Scope',
+        legend: 'Entity & Access Scope',
         children: [
           'contractor_name',
           'contractor_email',
@@ -176,7 +176,7 @@ export function buildContractorSurfaceSpec(customPrompt?: string): PersonaSurfac
         required: true,
         checked: { '@path': '/ndaAccepted' },
       },
-            {
+      {
         id: 'contractor_submit_btn',
         component: 'AgButton',
         label: 'Submit Contractor Onboarding',

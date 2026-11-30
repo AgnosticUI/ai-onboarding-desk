@@ -91,7 +91,7 @@ export function buildFteSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
       {
         id: 'fte_form_stack',
         component: 'AgFieldset',
-        legend: 'Day-1 Provisioning & Elections',
+        legend: 'Provisioning & Elections',
         children: [
           'fte_full_name',
           'fte_work_email',
@@ -181,7 +181,7 @@ export function buildFteSurfaceSpec(customPrompt?: string): PersonaSurfaceSpec {
           { start: 'Day 2 · 10:00', end: 'Engineering Architecture Walkthrough' },
         ],
       },
-            {
+      {
         id: 'fte_submit_btn',
         component: 'AgButton',
         label: 'Submit FTE Onboarding',

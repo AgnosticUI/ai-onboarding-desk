@@ -68,7 +68,7 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
       {
         id: 'vendor_form_fieldset',
         component: 'AgFieldset',
-        legend: 'Security Attestation & API Sandbox',
+        legend: 'Sandbox & Attestation',
         children: [
           'vendor_org_name',
           'vendor_tech_email',
@@ -129,7 +129,7 @@ export function buildVendorSurfaceSpec(customPrompt?: string): PersonaSurfaceSpe
         required: true,
         checked: { '@path': '/soc2Attested' },
       },
-            {
+      {
         id: 'vendor_submit_btn',
         component: 'AgButton',
         label: 'Issue Sandbox Credentials',

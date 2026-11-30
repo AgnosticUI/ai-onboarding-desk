@@ -114,7 +114,7 @@ export function buildStepProjectedMessages(
       continue;
     }
 
-        const projectedComponents: RawComponentDef[] = [];
+    const projectedComponents: RawComponentDef[] = [];
 
     for (const comp of originalComponents) {
       if (comp.id === 'root' || comp.component === 'AgFieldset') {
@@ -122,9 +122,9 @@ export function buildStepProjectedMessages(
           ? comp.children.filter(
               (childId) =>
                 !childId.endsWith('_submit_btn') &&
+                !childId.endsWith('_header') &&
+                !childId.endsWith('_prompt_note') &&
                 (childId === 'root' ||
-                  childId.endsWith('_header') ||
-                  childId.endsWith('_prompt_note') ||
                   childId.endsWith('_prompt_alert') ||
                   childId.endsWith('_policy_alert') ||
                   childId.endsWith('_governance_alert') ||
@@ -140,13 +140,16 @@ export function buildStepProjectedMessages(
         continue;
       }
 
-      if (comp.component === 'AgButton' || comp.id.endsWith('_submit_btn')) {
+      if (
+        comp.component === 'AgButton' ||
+        comp.id.endsWith('_submit_btn') ||
+        comp.id.endsWith('_header') ||
+        comp.id.endsWith('_prompt_note')
+      ) {
         continue;
       }
 
       const isAlwaysVisibleChrome =
-        comp.id.endsWith('_header') ||
-        comp.id.endsWith('_prompt_note') ||
         comp.id.endsWith('_prompt_alert') ||
         comp.id.endsWith('_prompt_alert_text') ||
         comp.id.endsWith('_policy_alert') ||
