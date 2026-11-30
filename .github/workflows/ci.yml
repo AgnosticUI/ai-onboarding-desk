@@ -48,6 +48,7 @@ jobs:
         with:
           name: next-production-build
           path: .next
+          include-hidden-files: true
           retention-days: 1
 
   tier2-browser-e2e-and-uirig:
