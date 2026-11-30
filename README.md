@@ -122,12 +122,12 @@ sequenceDiagram
 
 ## W.I.R.E. Architecture Breakdown
 
-| Layer | Files | Responsibility |
-| :--- | :--- | :--- |
-| **W** — Wire & Schema Governance | `lib/compiler.ts`, `lib/surfaces/*.ts`, `lib/wizard-steps.ts`, `lib/sse-client.ts`, `app/api/agent/route.ts` | Compiles persona surfaces, partitions components across wizard Steps 2–4, validates BYOK LLM frames against the A2UI v1.0 catalog, and streams SSE JSONL frames. |
-| **I** — Isolated Client Islands | `components/client/AgentSurfaceMount.tsx`, `components/client/AgentSurfaceIsland.tsx`, `components/client/WireInspectorDialogMount.tsx`, `components/client/WireInspectorDialog.tsx`, `components/client/OverflowSettingsMount.tsx`, `components/client/OverflowSettingsMenu.tsx` | Isolates `@lit/react` and `@agnosticui/a2ui-react` web components behind `next/dynamic(..., { ssr: false })` boundaries so server components never touch browser `HTMLElement` globals. |
-| **R** — Resilient Server Components | `app/layout.tsx`, `app/page.tsx`, `app/requests/[id]/page.tsx`, `components/server/AppHeader.tsx`, `components/server/RequestLedger.tsx` | Reads theme/skin cookies on the server, compiles initial A2UI payloads, streams the PostgreSQL audit ledger via `<Suspense>`, and renders request detail views. |
-| **E** — End-to-End Mutations & Persistence | `app/actions/onboarding.ts`, `lib/validation.ts`, `lib/store.ts`, `lib/prisma.ts`, `prisma/schema.prisma`, `prisma/seed.ts`, `components/client/ReviewDecisionMount.tsx`, `components/client/ReviewDecisionForm.tsx` | Enforces step-level and full-payload validation, executes Server Actions for submission and compliance review, writes relational records and audit events to PostgreSQL 18 via Prisma 7, and revalidates cached views. |
+| Layer | Next.js Primitive | Files | Responsibility |
+| :--- | :--- | :--- | :--- |
+| **W** — **Write** | **Server Actions** (`"use server"`) | `app/actions/onboarding.ts`, `lib/validation.ts`, `lib/store.ts`, `lib/prisma.ts`, `prisma/schema.prisma`, `prisma/seed.ts` | Validates form submissions and compliance review decisions on the server, mutates PostgreSQL 18 via Prisma 7, appends immutable audit log entries, and invalidates cached views via `revalidatePath()`. |
+| **I** — **Interactive** | **Client-Hydrated Islands** (`"use client"` + `ssr: false`) | `components/client/AgentSurfaceMount.tsx`, `components/client/AgentSurfaceIsland.tsx`, `components/client/WireInspectorDialogMount.tsx`, `components/client/WireInspectorDialog.tsx`, `components/client/OverflowSettingsMount.tsx`, `components/client/OverflowSettingsMenu.tsx`, `components/client/ReviewDecisionMount.tsx`, `components/client/ReviewDecisionForm.tsx`, `lib/wizard-steps.ts`, `lib/sse-client.ts` | Hydrates `@agnosticui/a2ui-react` and `@lit/react` web components on the client, drives the 4-step guided wizard, enforces ElementInternals FACE validation, and inspects live A2UI wire frames. |
+| **R** — **Read** | **React Server Components (RSCs)** | `app/layout.tsx`, `app/page.tsx`, `app/requests/[id]/page.tsx`, `components/server/AppHeader.tsx`, `components/server/RequestLedger.tsx`, `lib/compiler.ts`, `lib/surfaces/*.ts` | Reads theme/skin cookies on the server, compiles initial A2UI v1.0 surfaces, streams the PostgreSQL audit ledger via `<Suspense>`, and renders request detail pages with zero client waterfall. |
+| **E** — **Expose (External)** | **Route Handlers** (`route.ts`) | `app/api/agent/route.ts`, `lib/catalog.ts` | Exposes external HTTP/SSE endpoints (`POST /api/agent`) for streaming A2UI v1.0 JSONL frames (`text/event-stream`), orchestrating BYOK Google Gemini structured generation, and enforcing schema governance. |
 
 ---
 
